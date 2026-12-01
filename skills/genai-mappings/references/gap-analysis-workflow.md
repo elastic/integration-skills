@@ -181,7 +181,8 @@ Basis.
 Read `genai-pipeline-patterns.md`, which has the processors behind the expected token totals,
 message shape and tool-name handling. Then, for the `gen_ai.*` fields the package already has:
 
-1. Run the catalog's review checklist against their definitions and values.
+1. Run the *What to flag* list in `genai-review-checklist.md` against their definitions and
+   values.
 2. Check each in-scope stream against sections 2 to 8 and 10 of
    `genai-detection-conventions.md`, and fill its row of the report's *Detection conventions*
    table: one column per convention.

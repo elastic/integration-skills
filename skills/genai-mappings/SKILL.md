@@ -120,7 +120,7 @@ rules*):
 |---|---|---|
 | **Standalone gap analysis** | User invokes `/genai-mappings @packages/<name>` | Read `references/gap-analysis-workflow.md`, then the classification, source-discovery, catalog, detection-conventions and pipeline-patterns references as the workflow phases ask. Dispatch per-stream subagents with `references/analysis-subagent-guidance.md`. |
 | **Build-time** | An orchestrator (`create-integration`, for new packages and new data streams) classifies streams in Phase 1 and passes `references/genai-field-catalog.md` and `references/genai-pipeline-patterns.md` by path to the pipeline builder subagent, with the `git@v9.5.0` pin | The builder reads both references, and `references/genai-detection-conventions.md` when the stream has tool calls, a caller identity, or changes a published field. This SKILL.md does not need to be loaded in the orchestrator thread. |
-| **Review-time** | `review-integration` finds `gen_ai.*` fields, or a stream classified as GenAI | Reviewer reads `genai-field-catalog.md` (checklist at the end) and `genai-pipeline-patterns.md`. The `genai_ecs_pin_minimum` consistency rule covers the pin. |
+| **Review-time** | `review-integration` finds `gen_ai.*` fields, or a stream classified as GenAI | Reviewer applies `references/genai-review-checklist.md` (detection rule and checklist; hosts preload it), then reads the references it names for each stream that fires. The `genai_ecs_pin_minimum` consistency rule covers the pin. |
 | **Research-time** | `research-integration` (the orchestrator reads the classification; the Track G subagent reads both, and writes `genai-mapping-analysis.md` and section 5.6 of the research brief) | Load only `references/genai-datastream-classification.md` and `references/genai-source-discovery.md`. **Do not load the catalog or pipeline patterns during research**: they are implementation material. |
 
 ## Open questions / deferred scope
@@ -140,7 +140,10 @@ rules*):
 
 - `references/genai-field-catalog.md` — single source of truth for the fields: ECS availability
   matrix, types, well-known values, message shapes, values without an ECS field,
-  field-definition rules, review checklist
+  field-definition rules
+- `references/genai-review-checklist.md` — review-time detection rule and severity-tagged
+  checklist, short enough to preload on every review; names the references to read when a
+  stream is GenAI
 - `references/genai-detection-conventions.md` — the #22224 / #22225 conventions: which records
   get which fields (provider and operation per source, tool calls and results, categorization,
   identity, tool definitions) and how to change a published field

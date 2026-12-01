@@ -6,8 +6,7 @@ Aligned with: ECS v9.5.0 `gen_ai` field set (all fields `level: extended`, beta)
 message shapes come from the OpenTelemetry GenAI semantic conventions
 ([open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)).
 OTel is **not** a source of field names: only fields in a released ECS version are used.
-ECS states that every `gen_ai` field except `gen_ai.token.type` is an exact match of the OTel
-attribute with the same name.
+ECS marks every `gen_ai` field as an exact match of the OTel attribute with the same name.
 
 Classify the data stream first (`genai-datastream-classification.md`). Then use this file to
 decide which fields apply, how to define them, and what values they take.
@@ -74,10 +73,10 @@ fill a provider default.
 
 | Field | ECS type | Define as | Meaning | Example | Notes |
 |---|---|---|---|---|---|
-| `gen_ai.response.finish_reasons` | nested ⚠ | **local `type: keyword`** | Reasons the model stopped, one per generation received. | `["stop", "length"]` | Array of strings, same order as choices/candidates; a single string indexes the same and is not a finding. Keep the **provider's values verbatim** (`end_turn`, `tool_calls`, `STOP`): detections compare them (#20738). Normalized values belong in each output message's `finish_reason`. |
+| `gen_ai.response.finish_reasons` | nested ⚠ | **local `type: keyword`** | Reasons the model stopped, one per generation received. | `["stop", "length"]` | Array of strings, same order as choices/candidates; a single string indexes the same and is not a finding. Keep the **provider's values verbatim** (`end_turn`, `tool_calls`, `STOP`): detections compare them (elastic/integrations#20738). Normalized values belong in each output message's `finish_reason`. |
 | `gen_ai.usage.input_tokens` | long | `external: ecs` | Tokens used in the input (prompt). | `100` | OTel: **must include cached tokens**. Where the provider reports them separately (Anthropic), sum them. See the pipeline patterns. |
 | `gen_ai.usage.output_tokens` | long | `external: ecs` | Tokens used in the response (completion). | `180` | OTel: reasoning tokens SHOULD be included. Where the provider reports them separately from the output count, sum them (check each API in `genai-source-discovery.md`). |
-| `gen_ai.token.type` | keyword | `external: ecs` | The type of token being counted. | `input` | Only on records that count **one** token type (metric/cost rows broken down by type). Values `input`, `output`. Keep the vendor's finer value (`cache_read_input_tokens`) in the vendor namespace. ECS-only, not in the OTel attribute registry. |
+| `gen_ai.token.type` | keyword | `external: ecs` | The type of token being counted. | `input` | Only on records that count **one** token type (metric/cost rows broken down by type). Values `input`, `output`. Keep the vendor's finer value (`cache_read_input_tokens`) in the vendor namespace. |
 
 ### Content fields (`flattened`)
 
@@ -105,7 +104,7 @@ in `gen_ai.input.messages`. Only a separate field (Anthropic `system`, Gemini
 |---|---|---|---|---|---|
 | `gen_ai.agent.id` | keyword | `external: ecs` | Unique identifier of the GenAI agent. | `asst_5j66UpCpwteGg4YSxUnt7lPY` | OTel: the provider-assigned stable id of a hosted agent (Bedrock agent ARN, assistant id). Not a transient in-memory id. |
 | `gen_ai.agent.name` | keyword | `external: ecs` | Human-readable agent name. | `Math Tutor` | |
-| `gen_ai.agent.description` | keyword | `external: ecs` | Free-form agent description. | `Helps with math problems` | ECS sets `index: false`: stored, not searchable. |
+| `gen_ai.agent.description` | keyword | `external: ecs` | Free-form agent description. | `Helps with math problems` | ECS sets `index: false` and `doc_values: false`: kept in `_source` only, not searchable or aggregatable. |
 | `gen_ai.tool.name` | keyword | `external: ecs` | Name of the tool used by the agent. | `Flights` | Resolve the real tool name. If the source uses a placeholder such as `mcp_tool`, take the name from the tool parameters. |
 | `gen_ai.tool.type` | keyword | `external: ecs` | Type of the tool. | `function` | Values: `function` (client-side, model generates arguments, client runs it), `extension` (agent-side, calls external APIs; MCP and server-side tools), `datastore` (retrieval/knowledge). Infer only when the source's semantics make it unambiguous, and say why in the pipeline `description`. Native-to-OTel table: `genai-detection-conventions.md`, section 8. On records with several calls, an array aligned with `gen_ai.tool.name`. |
 | `gen_ai.tool.call.id` | keyword | `external: ecs` | The tool call identifier. | `call_mszuSIzqtI65i1wAUOE8w5H4` | |
@@ -115,8 +114,8 @@ rejected) describes a tool call but not its execution. Set `gen_ai.tool.*` on it
 `gen_ai.operation.name: execute_tool` only on records showing that the tool actually ran.
 
 **One tool call vs many.** `gen_ai.tool.*` describes **a** tool call. Records of a single tool
-call set all of them (option A of #22225). An inference record whose response holds several
-calls (option B) sets only `gen_ai.tool.name`, `gen_ai.tool.type` and `gen_ai.tool.call.id`, as
+call set all of them (option A of elastic/integrations#22225). An inference record whose
+response holds several calls (option B) sets only `gen_ai.tool.name`, `gen_ai.tool.type` and `gen_ai.tool.call.id`, as
 order-aligned arrays, and never puts several calls' arguments or results into
 `gen_ai.tool.call.arguments` / `gen_ai.tool.call.result`. The rules, the call-to-result link
 and categorization are in `genai-detection-conventions.md`, sections 4–6.
@@ -236,12 +235,13 @@ schema, which is normative, uses **`response`**. Use `response`.
 **Tool results go under `role: tool`.** A `tool_call_response` part is never in a `user`
 message, even when the native API sends results inside a user turn (Anthropic `tool_result`,
 Bedrock Converse `toolResult`). Split that turn: the results become a `role: tool` message, the
-rest of the turn stays a `user` message, in source order (#22225 section 5).
+rest of the turn stays a `user` message, in source order (elastic/integrations#22225
+section 5).
 
 **`finish_reason` on each output message** holds the OTel value (the *Other enumerations*
 table), while `gen_ai.response.finish_reasons` keeps the provider's values verbatim for the
-detections that compare them (#22225, as amended by #20738). Set both. OTel deprecated the
-per-message field on its `main` branch in September 2026
+detections that compare them (elastic/integrations#22225, as amended by
+elastic/integrations#20738). Set both. OTel deprecated the per-message field on its `main` branch in September 2026
 (open-telemetry/semantic-conventions-genai#363), but it is still valid in the schema. A worked
 mapping for Bedrock stop reasons is in the pipeline patterns (*Other formats*).
 
@@ -348,7 +348,8 @@ its `depth_limit` (default 20). Tool parameter schemas, tool inputs and tool res
 that deep, and a message field adds two or three levels of its own. Cap every `flattened`
 value the pipeline writes (the message fields, `gen_ai.tool.definitions`,
 `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, and raw body copies mapped as
-`flattened` that `preserve_duplicate_custom_fields` keeps): store any object below the limit as
+`flattened` in existing packages that still keep them under `preserve_duplicate_custom_fields`):
+store any object below the limit as
 a JSON string made with `Json.dump`. Apply the cap whatever the tags say, and leave values
 within the limit unchanged. The processor is in the pipeline patterns (*Flattened safety*).
 
@@ -413,44 +414,7 @@ item of the review checklist below.
 
 ## Review checklist
 
-Severities follow `review-integration`'s rubric. Fields are beta, so cap findings that only
-concern value precision at MEDIUM.
-
-### What to flag
-
-- [ ] GenAI stream in a package pinned below `git@v9.5.0`, or `ecs.version` not matching the pin -- **HIGH** on a new stream / **MEDIUM** on an existing stream being changed
-- [ ] `gen_ai.response.finish_reasons` / `request.stop_sequences` / `request.encoding_formats` defined with `external: ecs` -- **HIGH** (documents rejected)
-- [ ] `flattened` `gen_ai.*` field without `ignore_above` -- **HIGH** (documents rejected on long content)
-- [ ] A scalar can reach a `flattened` field (plain-string system prompt, unparsed JSON string) -- **HIGH**
-- [ ] Field under `gen_ai.*` (or any ECS field set) that is not in the pinned ECS release, including OTel registry attributes and `gen_ai.conversation.id` -- **HIGH** on new fields; **LOW** for pre-existing ones in unchanged streams
-- [ ] `gen_ai.system` emitted on a stream pinned at v9.5.0+ -- **MEDIUM**
-- [ ] `gen_ai.provider.name` value not an OTel well-known value when one exists -- **MEDIUM**
-- [ ] `constant_keyword` provider on a stream that can be served by several providers -- **MEDIUM**
-- [ ] `gen_ai.operation.name` holding a vendor operation name (`acompletion`, `InvokeModel`, `repl_main_thread`) instead of a lookup with the raw value in `event.action` -- **MEDIUM**
-- [ ] Message fields not in the OTel shape (`role` + `parts[]`), for example a raw vendor body copied into `gen_ai.output.messages` -- **MEDIUM**
-- [ ] `gen_ai.usage.input_tokens` excluding cached tokens when the source reports them separately -- **MEDIUM**
-- [ ] `gen_ai.tool.call.arguments` / `.result` holding several calls -- **MEDIUM**
-- [ ] `gen_ai.tool.call.arguments` holding product metadata instead of the tool input -- **MEDIUM**
-- [ ] `gen_ai.operation.name: execute_tool` on a record where the tool did not run (rejected decision, or a call requested in a provider log), or `event.category` set from a call requested in a provider log -- **LOW**
-- [ ] Source field available in fixtures or vendor docs that maps to a `gen_ai.*` field but is not mapped -- **MEDIUM** (state the source field)
-- [ ] Content is only collected after a vendor-side opt-in and the README does not say how to enable it -- **MEDIUM**
-- [ ] `flattened` value that can nest deeper than 20 levels with no depth cap (deep tool schemas, tool inputs or results, raw copies kept by `preserve_duplicate_custom_fields`) -- **HIGH** (documents rejected)
-- [ ] Removal or rename of a published field with no deprecation release before it, or with no check of the rules and ML jobs that read it -- **HIGH**
-- [ ] `gen_ai.tool.definitions[].type` holding a native tool type -- **MEDIUM**
-- [ ] Tool results under `role: user` in `gen_ai.input.messages` -- **MEDIUM**
-- [ ] Multi-call tool arrays not order-aligned, sorted, deduplicated, or holding calls from the request (result ids of earlier calls included) -- **MEDIUM**
-- [ ] `user.name` not the stable principal, or its derivation not in the README -- **MEDIUM**
-- [ ] Content removed or cut by the pipeline with no marker in `tags` -- **MEDIUM**
-- [ ] Empty-value cleanup that reaches `gen_ai.tool.definitions` -- **MEDIUM**
-- [ ] Option B tool arrays without the README note on generation order, `_source` pairing and `MV_COUNT` -- **LOW**
-- [ ] `gen_ai.response.model` copied from `request.model` without a documented reason -- **LOW**
-- [ ] `gen_ai.request.*` parameter filled from a provider default instead of the request -- **LOW**
-
-### When gen_ai fields are NOT required
-
-Do not flag missing `gen_ai.*` fields on streams classified as out of scope by
-`genai-datastream-classification.md` (admin audit logs, billing without a model dimension,
-infrastructure metrics).
+The review-time detection rule and checklist are in `genai-review-checklist.md`.
 
 ---
 

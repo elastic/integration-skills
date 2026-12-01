@@ -39,7 +39,7 @@ You do **not**:
 
 All under `genai-mappings/references/`. Do not start mapping until you have read all six.
 
-1. `genai-field-catalog.md`: fields, values, shapes, definition rules, checklist
+1. `genai-field-catalog.md`: fields, values, shapes, definition rules
 2. `genai-source-discovery.md`: the three layers, where data hides, per-API maps,
    field-by-field questions
 3. `genai-datastream-classification.md`: stream kinds

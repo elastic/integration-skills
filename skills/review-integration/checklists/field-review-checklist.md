@@ -43,7 +43,7 @@
 - [ ] `event.outcome`: only `failure`, `success`, `unknown` -- **HIGH** if invalid
 - [ ] Values are semantically appropriate for the data source -- **MEDIUM**
 - [ ] `event.kind: asset` and entity/inventory data streams (one-document-per-entity snapshots of users, hosts, devices, apps) go together: entity streams set `asset` (not `event` or `state`), and `asset` never appears on event logs, metric streams, or findings streams -- **MEDIUM** either way
-- [ ] GenAI data streams: run the review checklist in the [GenAI field catalog](../../genai-mappings/references/genai-field-catalog.md#review-checklist) (`nested` and `flattened` definitions, fields not in the pinned ECS release, provider and operation values, message shape, content-capture docs) -- severities as listed there
+- [ ] GenAI data streams: apply the detection rule and checklist in the [GenAI review checklist](../../genai-mappings/references/genai-review-checklist.md) (`nested` and `flattened` definitions, fields not in the pinned ECS release, provider and operation values, message shape, content-capture docs), and read the GenAI references it names for each stream that fires -- severities as listed there
 
 ### When reviewing a diff
 

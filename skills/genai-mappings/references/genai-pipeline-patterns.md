@@ -1,7 +1,8 @@
 # GenAI pipeline patterns
 
-How to populate `gen_ai.*` fields in an ingest pipeline. Field meanings, types, allowed values
-and the review checklist live in `genai-field-catalog.md`. This file covers the processors
+How to populate `gen_ai.*` fields in an ingest pipeline. Field meanings, types and allowed
+values live in `genai-field-catalog.md`, and the review checklist in
+`genai-review-checklist.md`. This file covers the processors
 only. General processor rules (tags, `on_failure`, error message format, `rename` vs `set`)
 come from `ingest-pipelines` and still apply.
 
@@ -91,7 +92,10 @@ object and sometimes a string, also add a `set` with `copy_from` guarded by `ins
 
 ## Scalars and numbers
 
-- Scalars: `set` with `copy_from` and `ignore_empty_value: true`.
+- Scalars from the decoded body (`_temp.*`): `set` with `copy_from` and
+  `ignore_empty_value: true`. The `_temp` field is removed at the end. Scalars from a vendor
+  field follow `ingest-pipelines`: prefer `rename`, except in an existing package (catalog,
+  *Vendor fields that were copied to `gen_ai.*`*).
 - Numbers: `convert` from the decoded body into the `gen_ai.*` field. Counts and `seed` →
   `type: long`. `temperature`, `top_p`, `top_k`, penalties → `type: double`.
 - Arrays of strings (`stop_sequences`, `encoding_formats`): the source may send a string or an
@@ -165,10 +169,12 @@ of the chat history).
     if: ctx._temp?.request?.messages instanceof List || ctx._temp?.response?.choices instanceof List
     source: |
       Object decode(def v) {
+        def d = v;
         if (v instanceof String) {
-          try { return Json.load(v); } catch (Exception e) { return [['type': 'text', 'content': v]]; }
+          try { d = Json.load(v); } catch (Exception e) { d = v; }
         }
-        return v;
+        if (d == null || d instanceof Map || d instanceof List) { return d; }
+        return [['type': 'text', 'content': d.toString()]];
       }
       List textParts(def content) {
         List out = new ArrayList();
@@ -267,7 +273,8 @@ description, parameters}`. The name, type and id arrays list only the response's
 Covers the Anthropic API, Bedrock `InvokeModel` for Claude models, and Anthropic Compliance API
 request bodies. `system` goes to `system_instructions`. `thinking` becomes `reasoning`.
 Anthropic sends tool results inside a `user` turn. OTel puts them in a `role: tool` message, so
-the script splits that turn and keeps the order of its blocks (#22225 section 5).
+the script splits that turn and keeps the order of its blocks (elastic/integrations#22225
+section 5).
 
 ```yaml
 - script:
@@ -293,6 +300,14 @@ the script splits that turn and keeps the order of its blocks (#22225 section 5)
         tool_use: tool_call
         refusal: content_filter
     source: |
+      Object decode(def v) {
+        def d = v;
+        if (v instanceof String) {
+          try { d = Json.load(v); } catch (Exception e) { d = v; }
+        }
+        if (d == null || d instanceof Map || d instanceof List) { return d; }
+        return [['type': 'text', 'content': d.toString()]];
+      }
       List toParts(def content) {
         List out = new ArrayList();
         if (content instanceof String) {
@@ -311,7 +326,7 @@ the script splits that turn and keeps the order of its blocks (#22225 section 5)
             if (b.input instanceof Map) { p.arguments = b.input; }
             out.add(p);
           } else if (b.type == 'tool_result') {
-            out.add(['type': 'tool_call_response', 'id': b.tool_use_id, 'response': b.content]);
+            out.add(['type': 'tool_call_response', 'id': b.tool_use_id, 'response': decode(b.content)]);
           } else if (b.type != null) {
             out.add(['type': b.type]);
           }
@@ -438,6 +453,7 @@ Arguments and results need a script:
       if (v instanceof String) {
         try { v = Json.load(v); } catch (Exception e) { }
       }
+      if (v == null) { return; }
       if (!(v instanceof Map) && !(v instanceof List)) {
         v = [['type': 'text', 'content': v.toString()]];
       }
@@ -603,8 +619,8 @@ Packages without such a script don't need one.
       }
 ```
 
-Add to `fields` every vendor field mapped as `flattened`, including raw body copies that
-`preserve_duplicate_custom_fields` keeps. Run the cap after the cleanup, so that the strings it
+Add to `fields` every vendor field mapped as `flattened`, including raw body copies in existing
+packages that still keep them under `preserve_duplicate_custom_fields`. Run the cap after the cleanup, so that the strings it
 creates are not touched.
 
 ---
@@ -612,23 +628,27 @@ creates are not touched.
 ## Truncation marker
 
 When the pipeline removes content or cuts it to a maximum length, append a tag that names the
-field. Not a new field (#22225 section 5):
+field. Not a new field (elastic/integrations#22225 section 5):
 
 ```yaml
 - script:
     tag: script_remove_oversized_request_body
     description: >-
-      A keyword copy of the request body longer than 32766 characters would reject the
-      document. Remove it and mark the removal in tags.
+      The request body is already normalized into gen_ai.input.messages. A copy longer than
+      the field's ignore_above (8191) is not indexed and only adds to _source. Remove it and
+      mark the removal in tags.
     lang: painless
-    if: ctx.vendor?.request_body instanceof String && ctx.vendor.request_body.length() > 32766
+    if: ctx.vendor?.request_body instanceof String && ctx.vendor.request_body.length() > 8191
     source: |
       ctx.vendor.remove('request_body');
       if (!(ctx.tags instanceof List)) { ctx.tags = new ArrayList(); }
       if (!ctx.tags.contains('vendor_request_body_removed')) { ctx.tags.add('vendor_request_body_removed'); }
 ```
 
-Name the tag `<field>_removed` or `<field>_truncated` and list the tags in the README.
+Use the field's `ignore_above` as the threshold. Fleet gives `keyword` fields
+`ignore_above: 1024` when the field definition sets none, so a long keyword value is skipped,
+not rejected. Name the tag `<field>_removed` or `<field>_truncated` and list the tags in the
+README.
 
 ---
 
