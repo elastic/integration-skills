@@ -20,7 +20,7 @@ User-defined tags from the manifest variable are iterated with an `{{#each}}` bl
 
 ```yaml
 {{#each tags as |tag|}}
-  - {{tag}}
+  - {{escape_string tag}}
 {{/each}}
 ```
 
@@ -34,7 +34,7 @@ tags:
   - preserve_original_event
 {{/if}}
 {{#each tags as |tag|}}
-  - {{tag}}
+  - {{escape_string tag}}
 {{/each}}
 {{#contains "forwarded" tags}}
 publisher_pipeline.disable_host: true
