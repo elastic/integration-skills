@@ -69,6 +69,37 @@ processors:
 
 This block must be at the top level of the input configuration, not nested inside another key. Integration-specific processors (e.g., `script` processors that transform data before indexing) are separate from this passthrough and appear elsewhere in the template.
 
+## Escaping string variables
+
+Fleet renders `agent/stream/*.yml.hbs` and `agent/input/*.yml.hbs` with Handlebars and then parses the result as YAML. It does not escape values: a value that contains YAML syntax either breaks the policy or is silently changed. Fleet's position is that the template owner must escape values, because Fleet cannot tell whether a variable is a whole YAML scalar or part of a larger string (elastic/kibana#184972). Manual quoting does not fix it, because `key: "{{v}}"` breaks on `"` and `\`, and single quotes break on `'`.
+
+Wrap every free-text variable (`text`, `password`, `textarea`, `url`, `email`) that is the whole YAML value in `escape_string`:
+
+```yaml
+bucket_list_prefix: {{escape_string bucket_list_prefix}}
+password: {{escape_string password}}
+```
+
+For `multi: true` variables, escape each item inside the loop:
+
+```yaml
+paths:
+{{#each paths as |path|}}
+  - {{escape_string path}}
+{{/each}}
+```
+
+Rules:
+
+- Use it on strings only. It throws on numbers, booleans and arrays, so never use it on `integer`, `bool` or `yaml` variables, and never directly on a `multi: true` variable (iterate it instead).
+- It only works when the variable is the whole value. It cannot be used for an embedded substitution such as `host: "{{host}}:{{port}}"` or inside a block scalar such as a CEL `program: |`. Those need another approach, such as passing the value through `state`.
+- It returns nothing for an empty value, so the key renders as null. Wrap optional variables in `{{#if}}`.
+- Escaping turns a number-like text value such as `5` into the string `'5'`. That is fine for Beats inputs, but a value that a CEL program reads from `state` stays a string. If the variable is really a number or boolean, give it type `integer` or `bool` instead.
+
+Values that break an unescaped substitution include `logs #1: x` (cut at `#`, or parsed as a map), `- x`, `{prefix}`, `!important`, `[0-9]+\.gz$`, `C:\logs\app`, and number-like or boolean-like strings such as `012345678901`, `0x1F`, `true` or `null`. See elastic/integrations#22937 for the full table.
+
+Test it in a policy test: set at least one such variable to a value with YAML syntax (for example `logs #1: x`) and check that the generated `.expected` file shows that value unchanged.
+
 ## Variables over hardcoded values
 
 All user-configurable values must use Handlebars variables sourced from the data stream manifest. Nothing that a user might need to change should be hardcoded in the template.
@@ -93,3 +124,4 @@ Each variable must have a sensible default defined in the manifest `vars` sectio
 | Processors passthrough not at top level | **LOW** | The `{{#if processors}}` block must not be nested inside another key |
 | Missing `preserve_original_event` conditional | **MEDIUM** | The tag should be conditional, not hardcoded |
 | Hardcoded timeouts or intervals | **LOW** | Tuning parameters should be variables with defaults |
+| Free-text variable inserted without `escape_string` | **MEDIUM** | `key: {{var}}`, `- {{this}}` or `key: "{{var}}"` for a `text`, `password`, `textarea`, `url` or `email` variable breaks or changes values containing YAML syntax |
