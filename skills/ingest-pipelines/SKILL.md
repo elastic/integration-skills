@@ -444,7 +444,7 @@ This ensures date processors can apply the correct timezone when parsing timesta
 Rules for timestamps that carry no zone information:
 
 - Apply the timezone to **every** `date` processor that parses such a timestamp, not only the main `@timestamp` one. Secondary fields (`event.created`, `event.start`, `event.end`, vendor `type: date` fields) parsed without `timezone` are read as UTC and end up hours off from `@timestamp`.
-- Default explicitly when the variable is unset. Without a `timezone` option the `date` processor assumes UTC, so make that the visible choice (for example set `event.timezone` to `UTC` when the var is empty) instead of relying on an implicit default.
+- Say what happens when the variable is unset. Without a `timezone` option the `date` processor parses the value as UTC; state that in the variable's description so users know they must set it.
 - Use an IANA zone name (`Europe/Berlin`) rather than a fixed offset (`+01:00`). A fixed offset is wrong for half the year wherever daylight saving applies. Describe the variable in the manifest accordingly.
 - Timestamps without a year (RFC 3164 `MMM d HH:mm:ss`) are parsed into the current year. An event logged on 31 December and ingested after New Year therefore lands almost a year in the future. Cover this with a fixture dated late December and decide how the pipeline corrects it rather than leaving it to chance.
 
