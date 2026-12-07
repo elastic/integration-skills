@@ -262,7 +262,7 @@ A grok or dissect parser that passes on the vendor's sample line often fails on 
 |---|---|
 | `-` (or `N/A`, `null`) as a placeholder for a missing value | The placeholder is stored as a real value, for example `user.name: "-"`, or an optional group such as `(?:%{WORD:x})?` matches the `-` and swallows it |
 | Value with spaces (`John Smith`, `Program Files`) | `NOTSPACE` or `WORD` stops at the first space and the rest of the line fails to match or shifts into the next field |
-| `@`, `\`, `$`, `.` or `-` in user and host names (`alice@example.com`, `DOMAIN\alice`, `host-01$`) | `USER` and `WORD` do not match the full value |
+| `@`, `\` or `$` in user and host names (`alice@example.com`, `DOMAIN\alice`, `host-01$`) | `USER` stops at `@`, `\` and `$`; `WORD` also stops at `.` and `-` |
 | Trailing whitespace or a trailing delimiter | A `$` anchor fails, or the last field carries a trailing space |
 | Empty value (`key=`, `a,,c`, `""`) | The field is missing, or the match fails because the pattern requires at least one character |
 | Quoted value that contains the delimiter (`"a, b"`, `"say \"hi\""`) | A `DATA` capture ends at the first delimiter, or `dissect` splits inside the quotes |
