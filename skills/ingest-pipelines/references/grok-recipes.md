@@ -254,6 +254,23 @@ The built-in `%{COMMONAPACHELOG}` and `%{COMBINEDAPACHELOG}` patterns exist but 
 
 ---
 
+## Edge cases to cover with fixture lines
+
+A grok or dissect parser that passes on the vendor's sample line often fails on real data. Before submitting, add a fixture line (see `integration-testing` → `references/pipeline-testing.md`) for each of these shapes that the format can produce, and check the `.expected` output for the right field values, not only the absence of errors:
+
+| Shape | What goes wrong |
+|---|---|
+| `-` (or `N/A`, `null`) as a placeholder for a missing value | The placeholder is stored as a real value, for example `user.name: "-"`, or an optional group such as `(?:%{WORD:x})?` matches the `-` and swallows it |
+| Value with spaces (`John Smith`, `Program Files`) | `NOTSPACE` or `WORD` stops at the first space and the rest of the line fails to match or shifts into the next field |
+| `@`, `\`, `$`, `.` or `-` in user and host names (`alice@example.com`, `DOMAIN\alice`, `host-01$`) | `USER` and `WORD` do not match the full value |
+| Trailing whitespace or a trailing delimiter | A `$` anchor fails, or the last field carries a trailing space |
+| Empty value (`key=`, `a,,c`, `""`) | The field is missing, or the match fails because the pattern requires at least one character |
+| Quoted value that contains the delimiter (`"a, b"`, `"say \"hi\""`) | A `DATA` capture ends at the first delimiter, or `dissect` splits inside the quotes |
+
+For a placeholder, decide explicitly what the field should hold (usually: not set) and remove or skip it in a processor rather than relying on the pattern.
+
+---
+
 ## Common mistakes
 
 | Mistake | Symptom | Fix |
