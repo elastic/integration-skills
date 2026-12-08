@@ -27,6 +27,15 @@ A compatible host, such as `vera-review-bot`, may read the manifest to
 preload guidance. The host chooses profiles and folding and supplies its scope
 and output requirements. Reviewing agents do not need to read the manifest.
 
+The manifest's optional `input_types` map names, for an input type
+(`streams[].input`: `cel`, `aws-s3`, `filestream`, ...), the files a host adds
+to a scope when a changed stream template or system test is of that type. It
+has the shape of the top level: `profiles` by scope, and an optional smaller
+`folded` list. A file that the map names under an input type belongs to that
+type: a host that reads the map leaves it out of a review whose templates are
+all of other types, even where a profile lists it. A host that does not read
+the map uses the profiles as they are.
+
 **When a host has assigned the review** (it gives you the changed files, your
 tools and the output format), this file is a map, not a procedure:
 
