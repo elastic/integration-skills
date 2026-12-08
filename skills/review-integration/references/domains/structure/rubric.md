@@ -77,9 +77,28 @@ only when the diff shows an observable compatibility or behavior change; editori
 bugfix/enhancement reclassification is not a finding. Apply the shared conflict
 resolution for first-version placeholders and checks already performed by CI.
 
+Two exceptions:
+
+- **The type contradicts the version bump.** The bump rules are patch for bug
+  fixes, minor for new content, major for breaking changes
+  (`package-spec/SKILL.md`, "Version bump rules"). An `enhancement` entry in a
+  patch bump, a minor bump whose entries are all `bugfix`, or a
+  `breaking-change` entry without a major bump in a package at 1.0.0 or later
+  is LOW: one of the two is wrong, and the diff says which. A host may supply
+  this as a `changelog_type_bump` observation in `context/diagnostics.json`.
+  A major bump with no `breaking-change` entry is not a finding (a package
+  goes to 1.0.0 with an `enhancement`), and neither is a pre-release version.
+- **`deployment_modes.agentless.organization`, `division` and `team` are not
+  internal metadata.** Fleet reads them from the installed package to tag an
+  agentless deployment
+  ([`getAgentlessGlobalDataTags`](https://github.com/elastic/kibana/blob/b2e39752e03b56f48f51943214475ddba1f8e974/x-pack/platform/plugins/shared/fleet/common/services/agentless_policy_helper.ts#L187)),
+  so a change to one of them reaches users only with a release. A pull request
+  that changes them with no version bump and changelog entry is LOW.
+
 ## Additional review exceptions
 
 - A missing version bump or changelog entry on a PR whose package changes are
   internal metadata only (e.g. `owner.github`, CODEOWNERS entries). Such
   housekeeping does not require a release; absence of a bump is not a finding
-  for these diffs.
+  for these diffs. The agentless `organization`, `division` and `team` values
+  are not of this kind (see "Release context").

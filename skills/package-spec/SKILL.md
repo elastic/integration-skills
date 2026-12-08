@@ -153,7 +153,7 @@ Each entry requires `description`, `type`, and `link`. Valid types: `enhancement
 
 ### When a bump is NOT required
 
-Internal metadata-only changes that do not alter what ships to users need **no version bump and no changelog entry**: `owner.github` reassignment, CODEOWNERS updates, CI/dev-tooling files outside the built package. Reviewers must not flag the absence of a bump for such diffs.
+Internal metadata-only changes that do not alter what ships to users need **no version bump and no changelog entry**: `owner.github` reassignment, CODEOWNERS updates, CI/dev-tooling files outside the built package. Reviewers must not flag the absence of a bump for such diffs. `deployment_modes.agentless.organization`, `division` and `team` are not of this kind: Fleet reads them from the installed package, so a change to them needs a release.
 
 Related bump conventions from elastic/integrations practice (see `review-integration/references/repo-conventions.md` for the dated details):
 
@@ -164,7 +164,7 @@ Related bump conventions from elastic/integrations practice (see `review-integra
 
 ### Changelog `type` calibration (for reviewers)
 
-Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding.
+Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding. The exception is a type that contradicts the version bump under the rules above (an `enhancement` in a patch bump, a minor bump with only `bugfix` entries): one of the two is wrong, and a reviewer may say so at LOW.
 
 ## Adding changelog entries
 
