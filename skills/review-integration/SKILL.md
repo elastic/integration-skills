@@ -23,9 +23,24 @@ guidance below. Do not load or interpret `review-profiles.json`: it is optional
 host-integration metadata, not review instructions. Standalone reviews do not
 require that file, and its presence does not put an agent into hosted mode.
 
-A compatible host, such as `integration-review-bot`, may read the manifest to
+A compatible host, such as `vera-review-bot`, may read the manifest to
 preload guidance. The host chooses profiles and folding and supplies its scope
 and output requirements. Reviewing agents do not need to read the manifest.
+
+**When a host has assigned the review** (it gives you the changed files, your
+tools and the output format), this file is a map, not a procedure:
+
+- Steps 1 and 5 and the "Output format" section describe the standalone
+  workflow and do not apply. The host has set the scope, there may be no shell
+  to run `elastic-package` in, and the host's output document replaces
+  `tmp/integration-review.md`, the per-issue format, the line and code-block
+  requirements, the verdict wording and the `domain:` tags.
+- Steps 2 to 4 say which guidance belongs to which files. Guidance that the
+  host has put in your prompt needs no loading. The rest is on disk beside
+  this file: open a reference when a change needs it and your prompt does not
+  have it. Do not load a skill only because a table lists it.
+- Step 6's cross-file checks, the review discipline and every rule in the
+  references apply in full.
 
 ## Skill authority
 

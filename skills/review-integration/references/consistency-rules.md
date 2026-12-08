@@ -8,10 +8,13 @@ across domains knows who judges what. **In a single-pass review you own
 every rule below** -- the owner annotations tell you which domain tag the
 finding takes, not which rules to skip.
 
-> **Sync duty:** the rule keys below mirror the integration-review-bot's
-> ownership matrix. Adding, removing, or renaming a key here requires a
-> matching change in that repository, and vice versa. The bot repository
-> carries the mirror-image note.
+A reviewer that checks another reviewer's claim uses the same rules. Each
+rule names the files to compare, and a claim made under a rule is true only
+when those files show it at the commit under review.
+
+> **Rule keys:** a host may name a rule by its key in its output, its checks
+> or its metrics (`vera-review-bot` does for the keys that have a host
+> observation). Do not rename or reuse a key; add a new one for a new rule.
 
 ## Pipeline to fields consistency
 

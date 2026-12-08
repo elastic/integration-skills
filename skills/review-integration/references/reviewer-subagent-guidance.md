@@ -202,8 +202,7 @@ changelog links (`pull/99999` is the recommended placeholder, but any
 fake number behaves the same; `elastic-package lint` rejects `pull/0`)
 and placeholder logos/icons are **informational notes only, not
 findings**. Do not flag them at MEDIUM or HIGH. For subsequent
-versions, the same placeholders are real findings (MEDIUM or HIGH as
-appropriate).
+versions, the same placeholders are LOW findings.
 
 **Judge every added link against one standard: this PR's pull
 request URL.** `https://github.com/elastic/integrations/pull/<n>`,
@@ -214,26 +213,19 @@ placeholder number (one digit repeated up to four times such as `1`,
 `1111`, `9999`; any run of zeros; `99999`, `12345`, `123456`); and any
 other pull number, which is a mismatch unless the PR carries the
 `changelog-link-check:skip` label that the changelog sync workflow
-applies to PRs legitimately linking the backport PR. A host may hand
-you these as `changelog_link_shape`, `changelog_placeholder`, and
-`changelog_link_mismatch` observations in `context/diagnostics.json`;
-treat them as pointers and confirm each against the diff line before
-reporting. Report at **LOW** (the severity rubric's changelog row),
+applies to PRs legitimately linking the backport PR. Report at **LOW**
+(the severity rubric's changelog row),
 once per changelog rather than once per line. `elastic-package lint`
 accepts every invented number except `pull/0`, and
 `check_changelog_entries.sh` fails a mismatch pre-merge on its own, so
 do not escalate and do not treat CI's continued failure on an
 unreplaced link as an additional finding.
 
-The same file may carry an `entity_ecs_pin` observation: the PR adds a
-data stream whose pipeline sets `event.kind: asset` while the package
-pins ECS below the `entity_ecs_pin_minimum` floor (the entity field
-catalog's ECS-availability matrix), or the pin is missing or
-unparseable. Confirm the `set` processor and the `build.yml` reference
-in the checkout, then apply the fields rubric -- a pin at or above the
-floor is not a finding on the pin alone, even below the new-package
-recommendation. The observation's absence is not evidence that the pin
-is fine.
+A host may hand you facts that a program found, as observations in
+`context/diagnostics.json` (changelog links, the entity ECS pin, the
+Kibana floor against the spec, and others). They are pointers, not
+findings: `review-calibration.md`, "Host observations", says how to
+treat one and where the rule and severity of each are.
 
 **Exception -- the `pull/0` placeholder.** Leniency never applies to
 `pull/0`, at any package version: `elastic-package lint` rejects it
@@ -273,23 +265,11 @@ green hides issues the user is paying you to surface.
 
 ## Data anonymization findings
 
-Treat any real production data, customer data, or identifiable
-information in committed files as a finding under
-`domain:anonymization`:
-
-- IP addresses outside RFC 5737 (`198.51.100.x`, `203.0.113.x`,
-  `192.0.2.x`) / RFC 3849 (`2001:db8::/32`)
-- Hostnames outside `example.com` / `example.org` / `example.local`
-- Real email addresses, person names, organisation names, tenant or
-  account IDs, API keys, tokens, credentials
-- Real vendor URLs with customer-specific subdomains in default
-  manifest var values
-
-Flag at **Critical** when found. Placeholder values must preserve the
-format/structure of the data they replace (a synthetic UUID for a
-UUID, not `REDACTED`). Refer to the `anonymize-logs` skill for the
-full placeholder convention list before deciding whether a value is
-synthetic enough.
+Apply "Data anonymization findings" in `review-calibration.md`: real
+production data, customer data or identifiable information in a
+committed file is a **Critical** finding under `domain:anonymization`.
+That section has the list of what counts and the placeholder rule; it
+is not repeated here.
 
 ## What to return
 
