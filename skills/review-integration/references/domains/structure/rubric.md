@@ -12,7 +12,8 @@ This reference covers package structure; it does not introduce a standalone
 | Domain | Finding | Severity |
 |--------|---------|----------|
 | Manifest | format_version too low for features used | HIGH |
-| Manifest | conditions.kibana.version too low for agent features used | HIGH |
+| Manifest | conditions.kibana.version too low for agent or Kibana features used | HIGH |
+| Manifest | `conditions.kibana.version` is low (8.19, for example) and every admitted line can provide what the package uses | Not a finding |
 | Manifest | `format_version` >= `"3.6.4"` / Kibana `^9.6.0` / agent `^9.4.0` on a package that declares `provider_permissions` (Federated Identity) | Not a finding -- required floors, not an unjustified bump |
 | Manifest | Data stream duplicates root manifest fields | MEDIUM |
 | Manifest | Stream marked deprecated (title/description or `deprecated:` field) but left enabled by default — missing `enabled: false` (see `../../repo-conventions.md`, "Deprecating data streams and inputs") | MEDIUM |
@@ -30,8 +31,40 @@ Use these new/existing package adjustments for version-related findings.
 
 | Rule | New package | Existing package |
 |------|-----------|-----------------|
-| `format_version` | Must be `"3.6.5"` -- HIGH if lower. Higher only when a feature the package uses needs it and the Kibana floor supports that spec (see `../../../../package-spec/SKILL.md`). Never a `-next` version. | Any version supporting all features used is acceptable. Only HIGH if features require a higher version than declared. |
-| `conditions.kibana.version` | Must be `"^9.4.0"` -- HIGH if the constraint admits any Kibana version below 9.4 ("new integrations must require Kibana 9.4 or later"). A higher floor is fine when a feature needs it, e.g. `"^9.6.0"` plus `conditions.agent.version: "^9.4.0"` for Federated Identity | Verify constraint supports all agent features used (CEL functions, config options). Only HIGH if features require a higher version. |
+| `format_version` | The lowest version that has the features the package uses, and not above what every Kibana line the constraint admits can read (table below). The usual pair is `"3.4.2"` with `"^8.19.0 \|\| ^9.4.0"`; `"3.6.5"` goes only with a floor of 9.4 or later. HIGH when an admitted line cannot read it, or when a feature the package uses needs a higher version. Never a `-next` version. | Any version supporting all features used is acceptable. Only HIGH if features require a higher version than declared. |
+| `conditions.kibana.version` | No fixed floor, and a floor is not a finding because it is low. Start from `"^8.19.0 \|\| ^9.4.0"` unless the package uses something newer. HIGH when a Kibana line the constraint admits cannot provide something the package uses: its `format_version` (table below), an agent feature (CEL functions and config options: `../../version-check-procedure.md`), or a Kibana feature (Federated Identity needs `"^9.6.0"` plus `conditions.agent.version: "^9.4.0"`; dashboard settings: `../dashboard/rubric.md`) | Verify constraint supports all agent features used (CEL functions, config options). Only HIGH if features require a higher version. |
+
+### The Kibana floor and the package spec
+
+Kibana asks the package registry only for packages whose `format_version`
+(major.minor) is at or below the newest spec it reads, so a package is never
+offered to a Kibana line that cannot read its spec. A constraint that admits
+such a line says more than is true.
+
+| Kibana line | Newest spec it reads |
+|---|---|
+| 8.11 to 8.15 | 3.0 |
+| 8.16 to 8.18, 9.0 | 3.3 |
+| 8.19, 9.1 | 3.4 |
+| 9.2, 9.3 | 3.5 |
+| 9.4, 9.5 | 3.6 |
+| 9.6 | 3.7 |
+
+Source: `REGISTRY_SPEC_MAX_VERSION` in Kibana's Fleet plugin
+([`server/config.ts` at v9.6.0](https://github.com/elastic/kibana/blob/7cd2c77d4e30b20bab895da66b523614d1df4931/x-pack/platform/plugins/shared/fleet/server/config.ts#L34),
+read at each line's `.0` tag), applied by the registry in
+[`HasCompatibleSpec`](https://github.com/elastic/package-registry/blob/ad95796ece57967b0cd55475ae721f238eab5914/packages/package.go#L607-L632).
+A line that the table does not have is unknown, not wrong.
+
+| Finding | New package | Existing package |
+|---|---|---|
+| `format_version` is above the newest spec that an admitted Kibana line reads (for example `3.6.x` with `^8.19.0 \|\| ^9.1.0`) | HIGH: the package does not exist for that line | Raise it only when the pull request itself changes `format_version` or the Kibana constraint, or adds the feature that needs the newer version. MEDIUM: that line stays on the last version it could read, and the constraint says more than is true. An old mismatch that the pull request does not touch is not a finding |
+
+A host may supply this as a `kibana_floor_spec` observation in
+`context/diagnostics.json`. Confirm both values in the root `manifest.yml`
+before reporting. The fix is one of two: lower `format_version` to what the
+floor reads, when the package uses nothing newer, or raise the floor to the
+first line that reads the spec.
 
 For ECS build pins and pipeline version agreement, read
 [the fields rubric](../fields/rubric.md#version-related-rules).

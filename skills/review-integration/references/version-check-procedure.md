@@ -34,6 +34,12 @@ The integration's true minimum beats version is the maximum of:
 
 If the declared `conditions.kibana.version` is lower than this combined minimum, flag it.
 
+Check every line the constraint admits, not only the lowest: `^8.19.0 || ^9.4.0`
+admits 8.19.x and 9.4 onward, and a function or option must exist in both. A
+constraint is wrong only for what the package uses. A low floor with nothing
+that needs a newer agent is not a finding (see the
+[structure rubric](domains/structure/rubric.md#version-related-rules)).
+
 ## Worked example
 
 Program using `sign_aws_from_static` and `truncate`:
@@ -56,7 +62,7 @@ Program using `sign_aws_from_static` and `truncate`:
 
 **Step 5 -- Maximum across all functions:** v9.3.0
 
-**Verification:** If an existing package's manifest says `conditions.kibana.version: "^8.19.0 || ^9.1.0"` (new packages start at `^9.4.0`, see `package-spec`):
+**Verification:** If the package's manifest says `conditions.kibana.version: "^8.19.0 || ^9.1.0"`:
 - FAIL. Neither `^8.19.0` (mito v1.22.0 < v1.24.0) nor `^9.1.0` (mito v1.22.0 < v1.24.0) includes v9.3.0.
 - Correct constraint: `^9.3.0`
 - Review comment: "`truncate` (Time extension) requires mito v1.24.0, first available in v9.3.0. Current constraint `^8.19.0 || ^9.1.0` does not include v9.3.0. Update to `^9.3.0`."

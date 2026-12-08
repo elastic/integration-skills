@@ -58,8 +58,7 @@ Rule key: `template_vars_judgment_residue` -- owned by the input reviewer.
 ## Root manifest to data stream manifest
 
 - Data stream `manifest.yml` must NOT set its own `format_version` or `conditions` -- these belong only in the root manifest.
-- Root manifest `format_version` should be `"3.6.5"` for new packages (this also covers Federated Identity, which needs `3.6.4` or later). For existing packages, the minimum version that supports all features used is acceptable. Flag as HIGH if the version is too low for features used or if a new package is below `3.6.5`.
-- Root manifest `conditions.kibana.version` -- for new packages should be `"^9.4.0"`, or `"^9.6.0"` with `conditions.agent.version: "^9.4.0"` when Federated Identity is in scope. Flag as HIGH if a new package's constraint admits any Kibana version below 9.4. For existing packages, verify the constraint supports all agent features the package uses (CEL functions, config options, input types). Only flag HIGH if features require a higher version than declared, not merely because the constraint is older than the current standard.
+- Root manifest `format_version` and `conditions.kibana.version` must agree with each other and with what the package uses. Neither has a fixed value: `format_version` is the lowest version that has the features used (Federated Identity needs `3.6.4` or later), and every Kibana line the constraint admits must be able to read it and to provide the agent and Kibana features the package uses. A constraint is not a finding because it is low. The Kibana lines, the spec each reads, the usual pair for a new package (`"3.4.2"` with `"^8.19.0 || ^9.4.0"`) and the severities are in the [structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec). For existing packages, raise a mismatch only when the pull request changes either value or adds the feature that needs the newer version.
 
 Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 
@@ -68,7 +67,7 @@ Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 - Review handwritten pipeline inputs and test configurations for scenario coverage: if a router sends to sub-pipelines, check that relevant branches have test input.
 - Input fixtures follow naming: `test-<package>-<datastream>-<type>-sample.log` (or `.json`).
 - `test-common-config.yml` must include `fields.tags: [preserve_original_event]`.
-- `source.geo.*` fields should NOT be in `dynamic_fields`. For new packages, fix by ensuring `format_version` and `conditions.kibana.version` are current. For existing packages where updating those versions is not in scope, `source.geo` in `dynamic_fields` may be an acceptable workaround -- note as technical debt.
+- `source.geo.*` fields should NOT be in `dynamic_fields`. For new packages, fix the field declarations instead. For existing packages where that is not in scope, `source.geo` in `dynamic_fields` may be an acceptable workaround -- note as technical debt.
 - Do not read or compare generated expected outputs. Snapshot freshness, generation, and pipeline-output mismatches belong to `elastic-package` in CI, not review findings. The only exception is the policy test key-presence check described under "Manifest to template consistency".
 
 Rule key: `fixtures_cover_pipeline_branches` -- owned by the tests reviewer.
