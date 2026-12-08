@@ -128,6 +128,22 @@ Rule key: `retention_assets_and_readme` -- owned by the structure reviewer.
 
 Rule key: `cel_cursor_and_relist_bound` -- owned by the input reviewer.
 
+## Link files
+
+- A `*.link` file stands for a copy of another file of the repository. Its first line has the included file's path, relative to the link file's folder, and the SHA-256 of that file's content. `elastic-package check` fails with "linked file is not up to date" when the recorded checksum is not that of the content, and a link with no checksum is never up to date (`internal/files/linkedfiles.go` in elastic/elastic-package).
+- A link goes stale when its included file changes and the link file is not in the diff. When a change edits a file that other data streams or packages link to, look for the links that name it, not only at the link files the change touches. A stale link is HIGH: the package fails `check` until the link is refreshed (`elastic-package links update`).
+- Review a link file as the file it stands for. A change to a shared field file or template changes every data stream that links to it: read the change against each of them.
+
+Rule key: `link_checksum` -- reviewed against source by the reviewer; a host may supply a `link_checksum` observation as evidence.
+
+## Repeated keys
+
+- A YAML or JSON mapping that names one key twice is rejected by some parsers and accepted by others, which keep one value and drop the other without a word: an ingest processor with two `if` keys runs on one condition, a saved object with two `options` keys loses one set.
+- HIGH when the dropped value changes behaviour (a condition, a processor option, a setting a user relies on); MEDIUM when the two values are equal or the dropped one is cosmetic. Name both lines. Do not say which value survives unless you know the parser that reads the file.
+- Generated outputs and `.hbs` templates are outside this rule: a template is not YAML until it is rendered.
+
+Rule key: `duplicate_key` -- reviewed against source by the reviewer; a host may supply a `duplicate_key` observation as evidence.
+
 ## README to package reality
 
 - The README (`_dev/build/docs/README.md`, and the generated `docs/README.md`) must describe what the package actually ships: every data stream it lists must exist, every data stream the package defines should be documented, and the described inputs, requirements, and setup steps must match the manifests.

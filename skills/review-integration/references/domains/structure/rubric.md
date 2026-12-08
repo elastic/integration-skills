@@ -16,6 +16,8 @@ This reference covers package structure; it does not introduce a standalone
 | Manifest | `conditions.kibana.version` is low (8.19, for example) and every admitted line can provide what the package uses | Not a finding |
 | Manifest | `format_version` >= `"3.6.4"` / Kibana `^9.6.0` / agent `^9.4.0` on a package that declares `provider_permissions` (Federated Identity) | Not a finding -- required floors, not an unjustified bump |
 | Manifest | Data stream duplicates root manifest fields | MEDIUM |
+| Manifest | `owner.github` of the root manifest, with `@` in front, is not among the package's owners in `.github/CODEOWNERS`: the owners of the nearest folder at or above the package that has a line of its own, the last such line winning (host observation `owner_codeowners`) | HIGH -- the repository's CODEOWNERS check (`dev/codeowners/codeowners.go`) fails. Say which of the two files to change |
+| Changelog | The newest version in `changelog.yml` is not the `version` of the root `manifest.yml` (host observation `changelog_version_mismatch`) | HIGH -- the package is built under the manifest's version, so the new entry is released under no version, or a version is released without its entry. Check after a merge from the base branch, which is how the two usually part |
 | Manifest | Stream marked deprecated (title/description or `deprecated:` field) but left enabled by default — missing `enabled: false` (see `../../repo-conventions.md`, "Deprecating data streams and inputs") | MEDIUM |
 
 ## Rules with new-vs-existing severity adjustment

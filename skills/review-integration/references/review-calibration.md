@@ -28,6 +28,33 @@ Do not require a bot context builder for standalone reviews or infer CI success
 from a missing diagnostic. A narrow observation such as a changelog-link check does
 not verify a whole package.
 
+### Host observations
+
+An observation that a host supplies in `context/diagnostics.json` is a fact
+that a program found, not a finding. Check each observation against the
+source. Report it as a finding, with the severity its rule gives, when the
+source confirms it. Leave it out only when the source shows that it is not a
+defect. An observation that is absent says nothing: the program may not have
+run, and it sees only the case it was written for.
+
+Each observation names its `check`. The rule and the severity are where the
+defect is described:
+
+| `check` | What the program found | Rule and severity |
+|---|---|---|
+| `changelog_link_shape`, `changelog_placeholder`, `changelog_link_mismatch` | An added changelog `link` is not a pull request URL, has a placeholder number, or names another pull request | [First-version leniency](domains/conflicts-core.md#first-version-leniency): a note or LOW |
+| `changelog_version_mismatch` | The newest `changelog.yml` version is not the root manifest's `version` | [Structure rubric](domains/structure/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
+| `changelog_type_bump` | The entry type contradicts the size of the version bump | [Structure rubric, "Release context"](domains/structure/rubric.md#release-context): LOW |
+| `kibana_floor_spec` | `format_version` is above the spec that an admitted Kibana line reads | [Structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec): HIGH for a new package, MEDIUM for an existing one |
+| `owner_codeowners` | `owner.github` is not among the package's owners in `.github/CODEOWNERS` | [Structure rubric](domains/structure/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
+| `entity_ecs_pin` | A new entity data stream on an ECS pin below the entity floor | [Fields rubric](domains/fields/rubric.md#version-related-rules) and `entity_ecs_pin_minimum` in [consistency-rules.md](consistency-rules.md#build-config-to-pipeline-consistency): HIGH |
+| `link_checksum` | A `.link` file's recorded checksum is not that of the file it includes | [consistency-rules.md, "Link files"](consistency-rules.md#link-files): HIGH |
+| `tracer_default` | A request tracer's `enabled` is rendered from a variable with no default | [Input rubric](domains/input/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
+| `duplicate_key` | One mapping of a YAML or JSON file names a key twice | [consistency-rules.md, "Repeated keys"](consistency-rules.md#repeated-keys): HIGH or MEDIUM by what is dropped |
+
+A `check` that this table does not have is still a fact to check: judge the
+defect it describes with the rubric of its file's domain.
+
 Raw `*-expected.json` and `sample_event*.json` are excluded from review, not source
 fallbacks. Follow the [tests rubric](domains/tests/rubric.md#generated-outputs-are-excluded).
 Review handwritten tests and scenario coverage; CI owns generated-output

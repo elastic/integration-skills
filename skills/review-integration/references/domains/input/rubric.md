@@ -19,6 +19,7 @@ CEL-specific rows apply only when a CEL input is in scope.
 | CEL | .as() depth exceeds 5 (hard cap) | HIGH |
 | CEL | Single-use .as() binding | LOW |
 | Input | Hardcoded credentials | CRITICAL |
+| Input | A request tracer's `enabled` is rendered from a variable (`enabled: {{enable_request_tracer}}`) that has no `default` at any declaration site, or is declared nowhere (host observation `tracer_default`) | HIGH -- the rendered value is null until a user sets the variable, and the `cel`, `httpjson` and `http_endpoint` inputs treat a tracer with a null `enabled` as on ([`config.go` at v9.4.0](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/cel/config.go#L283-L285)): requests and responses are written to disk by default. Give the variable `default: false`. The guarded form, `{{#if enable_request_tracer}}` around the tracer lines, is not a finding |
 | Input | Hardcoded URL | MEDIUM |
 | Input | Missing forwarded/disable_host coupling | MEDIUM |
 | Input | Unused manifest var paired with similarly named undeclared template var in the same stream | HIGH |
