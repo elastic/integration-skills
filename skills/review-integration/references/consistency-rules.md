@@ -24,7 +24,7 @@ Rule key: `pipeline_set_fields_declared` -- owned by the pipeline reviewer.
 ## Build config to pipeline consistency
 
 - `_dev/build/build.yml` must exist when field files are present.
-- ECS reference pin in build.yml must match the `ecs.version` value set in the pipeline. For new packages the current standard is `git@v9.3.0` / `ecs.version: 9.3.0`. For existing packages, any ECS version is acceptable as long as the pipeline and build.yml are consistent with each other. Only flag HIGH if there is a mismatch between the two, not because the version is older than the current standard.
+- ECS reference pin in build.yml must match the `ecs.version` value set in the pipeline. New packages usually pin `git@v9.3.0` or later (`ecs.version: 9.3.0`); any ECS version is acceptable as long as the pipeline and build.yml are consistent with each other and every field declared with `external: ecs` exists at the pin. Only flag HIGH if there is a mismatch between the two or a declared field is undefined at the pin, not because the version is older or newer than the usual one.
 
 Rule key: `ecs_pin_judgment_residue` -- owned by the pipeline reviewer.
 

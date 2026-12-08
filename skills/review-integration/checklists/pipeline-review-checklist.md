@@ -24,7 +24,7 @@ Severity-tagged checklist. Each item: what to check, violation criteria, severit
 
 ### ECS version
 
-- [ ] Pipeline sets `ecs.version: 9.3.0` for standard streams -- **HIGH** if wrong version; must match the `build.yml` ECS pin. For entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] Pipeline sets `ecs.version` to the version of the `build.yml` ECS pin (`9.3.0` or later is usual; a newer version is not a finding) -- **HIGH** if the two differ. For entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
 
 ### Processor-level checks
 

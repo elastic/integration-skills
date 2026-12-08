@@ -3,7 +3,7 @@
 ### Build configuration
 
 - [ ] `_dev/build/build.yml` exists when any field files are present -- **HIGH** if missing
-- [ ] ECS reference pinned to `git@v9.3.0` for standard integrations -- **HIGH** if wrong version; must match `ecs.version` set in the pipeline. For packages with entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] Every field declared with `external: ecs` exists at the ECS reference the package pins (`git@v9.3.0` or later is usual for a new package; a newer pin is not a finding, and an older pin is a finding only for a field it lacks) -- **HIGH** if a declared field is undefined at the pin. For packages with entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
 - [ ] ECS pin consistent with `ecs.version` set in pipeline -- **HIGH** if mismatch
 
 ### base-fields.yml
