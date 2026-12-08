@@ -212,7 +212,7 @@ Instruct the subagent to investigate:
 - Nested object structures
 - Which events are highest-value for security/observability use cases
 
-**For data sources with large schemas:** Instruct the subagent to download the schema source (git repo, SDK package, JSON schema file) into `temp/` and use Python to programmatically extract field inventories, type information, and enum values. The subagent should write the complete field analysis to `references/field-schema-analysis.md` (or multiple files if per-event-type breakdowns are needed) and return a summary.
+**For data sources with large schemas:** Instruct the subagent to download the schema source (git repo, SDK package, JSON schema file) into `temp/` and use Python to programmatically extract field inventories, type information, and enum values. The subagent should write the complete field analysis to `research_results/<product_slug>/references/field-schema-analysis.md` (or multiple files if per-event-type breakdowns are needed) and return a summary.
 
 Provide: product name, any documentation URLs, any sample data content from local files.
 
@@ -249,7 +249,7 @@ For each platform, the subagent must determine:
 - Support tier (vendor-maintained, platform-built, community/partner, or unsupported)
 - Notable gaps in coverage across all platforms
 
-Output: write all findings to `references/market-coverage.md` using the structure defined in the checklist (summary table → per-platform H2 sections → comparison notes). Return a concise inline summary with which platforms have integrations, the dominant collection method found, and the path to the written file.
+Output: write all findings to `research_results/<product_slug>/references/market-coverage.md` using the structure defined in the checklist (summary table → per-platform H2 sections → comparison notes). Return a concise inline summary with which platforms have integrations, the dominant collection method found, and the path to the written file.
 
 Provide: product name, vendor name, common aliases or abbreviations for the product, and the **path** to `references/market-coverage-checklist.md` (so the subagent reads it itself — do not paste the checklist content into the prompt).
 
@@ -271,7 +271,7 @@ Instruct the subagent to investigate each entity-classified stream:
 - Describe the data; do not design the pipeline or field definitions.
 - **Implementation complexity is not a reason to exclude an entity field from scope.** If collecting a field requires an additional API call, a different endpoint, or an extra OAuth scope, document that clearly (endpoint path, response structure, required scopes) — it is planning information for the build phase. Only report a field as unavailable when the vendor API provably cannot return the data at all.
 - **Do not invent `entity.*` field names.** Only fields that exist in ECS at the pinned version are valid. For source fields with no ECS equivalent, flag them as custom field candidates under `<integration_name>.<datastream_name>.<field_name>` — do not place them under any ECS prefix.
-- Write findings to `references/entity-coverage.md` with one section per entity-classified stream.
+- Write findings to `research_results/<product_slug>/references/entity-coverage.md` with one section per entity-classified stream.
 - Return a concise inline summary listing each stream's stable key, the scopes required, and the top entity-relevant fields found.
 
 **Task prompt must include** (in addition to the `research-subagent-guidance.md` read-by-path directive):
@@ -292,7 +292,7 @@ After all subagents return:
 5. **Resolve conflicts** between subagent findings. When sources disagree, prefer official vendor documentation over third-party sources.
 6. **Collect sample data** -- extract or compile representative sample events from documentation, API response examples, or log format guides. Save each as a separate file in the `sample-events/` subdirectory.
 7. **Review temp/ artifacts** if needed. Subagents may have downloaded repos, SDKs, or schemas into `temp/`. You can inspect these directly if you need more detail than what the subagent summaries and reference files provide.
-8. **Read `references/market-coverage.md`** (written by Track E). Extract the summary table and overall comparison notes — these are used directly in section 1.5 of the research brief.
+8. **Read `research_results/<product_slug>/references/market-coverage.md`** (written by Track E). Extract the summary table and overall comparison notes — these are used directly in section 1.5 of the research brief.
 
 ### Phase 4: ECS mapping analysis
 
@@ -336,7 +336,7 @@ Compile the full research brief following the template in `references/research-o
 
 The brief must be self-contained -- a reader should be able to use it as the sole input to `/create-integration` and have everything they need.
 
-When populating **section 1.5 (Market Coverage)**, use the summary table extracted from `references/market-coverage.md` in Phase 3 step 8. Include the one-line summary paragraph and the three-row platform table inline, then add a reference pointer: `See references/market-coverage.md for full per-platform analysis.`
+When populating **section 1.5 (Market Coverage)**, use the summary table extracted from `research_results/<product_slug>/references/market-coverage.md` in Phase 3 step 8. Include the one-line summary paragraph and the three-row platform table inline, then add a reference pointer: `See references/market-coverage.md for full per-platform analysis.`
 
 ### Phase 7: API test script (API/CEL collection only)
 

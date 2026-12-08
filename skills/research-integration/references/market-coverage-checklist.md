@@ -2,7 +2,7 @@
 
 Use this checklist for **Research Track E** on every research run, regardless of the product's collection method. The goal is to determine whether IBM QRadar, Splunk, and Sumo Logic already have an integration or app for the product being researched, and to document what each covers and how it collects data.
 
-This analysis feeds section 1.5 of the research brief and the detailed `references/market-coverage.md` file.
+This analysis feeds section 1.5 of the research brief and the detailed `research_results/<product_slug>/references/market-coverage.md` file.
 
 ---
 
@@ -94,7 +94,7 @@ After gathering per-platform data, assess the overall landscape:
 
 ## Output
 
-Write findings to `references/market-coverage.md` in the working directory. Structure the file as:
+Write findings to `research_results/<product_slug>/references/market-coverage.md`. Structure the file as:
 
 1. **Summary table** — one row per platform (used verbatim in research brief section 1.5)
 2. **Per-platform H2 sections** — full detail for each of IBM QRadar, Splunk, and Sumo Logic
