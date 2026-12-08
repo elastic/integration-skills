@@ -122,7 +122,7 @@ Only load what the detected domains require. Do not load all skills for every re
 | input (entity-analytics) | this skill's `references/entity-analytics-provider-matrix.md` | `checklists/entity-analytics-review-checklist.md` | `references/domains/input/rubric.md` (CEL-only rows do not apply) |
 | input (other types) | `input-configurations` SKILL.md -> matching type guide | `input-configurations/references/common-input-patterns.md` | `references/domains/input/rubric.md` (CEL-only rows do not apply) |
 | manifest + changelog | `package-spec` SKILL.md | `package-spec/references/manifest-rules.md` | `references/domains/structure/rubric.md` |
-| tests | `integration-testing` SKILL.md -> relevant testing reference | -- | `references/domains/tests/rubric.md` |
+| tests | `integration-testing` SKILL.md -> relevant testing reference | `checklists/test-review-checklist.md` | `references/domains/tests/rubric.md` |
 | dashboard | `dashboard-review` SKILL.md + `dashboard-guidelines` SKILL.md | `dashboard-review/references/review-procedure.md` | `references/domains/dashboard/rubric.md` |
 | build | `ecs-field-mappings` SKILL.md | (ECS version pinning rules) | `references/domains/fields/rubric.md` + `references/domains/structure/rubric.md` |
 | transform | this skill's `references/transform-guide.md` | (includes review checklist) | `references/domains/transform/rubric.md` |
@@ -155,6 +155,8 @@ These references live in this skill's `references/` directory and provide review
 | CEL or HTTPJSON with API docs available | `references/api-conformance-methodology.md` -- cross-reference implementation vs vendor docs |
 | entity-analytics input in scope | `references/entity-analytics-provider-matrix.md` + `checklists/entity-analytics-review-checklist.md` -- provider sync/marker/deletion semantics and package checklist |
 | Any input templates in scope | `references/input-review-orchestration.md` -- review depth routing by input type |
+| The change replaces an input, sets `migrate_from`, renames or moves a variable, or removes a stream template | `checklists/migration-review-checklist.md` -- what happens to an installation that already runs the old version |
+| Other reviewers have commented on the change, or a finding rests on a claim the file lists | `references/common-wrong-claims.md` -- claims that are often made and are wrong, each with its source |
 | Federated Identity / Cloud Connectors in scope | `input-configurations/references/federated-identity-aws.md` -- input classification, `iac_template_url`, `auth.aws` / `use_cloud_connectors`, input gating |
 | Assessing the PR title/description (first review) | `references/commit-message-conventions.md` -- squash-merge commit-message conventions the PR title is judged against |
 | Cloud security / CDR integration | `ecs-field-mappings/references/cdr-field-requirements.md` + `ingest-pipelines/references/cdr-pipeline-requirements.md` + `references/cdr-transform-requirements.md` |
@@ -321,6 +323,9 @@ load the compatibility indexes in addition to those same references.
 | `checklists/field-review-checklist.md` | Fields in scope | Severity-tagged field mapping review checklist |
 | `checklists/cel-review-checklist.md` | CEL in scope | Severity-tagged CEL review checklist |
 | `checklists/httpjson-review-checklist.md` | HTTPJSON in scope | Severity-tagged HTTPJSON review checklist |
+| `checklists/test-review-checklist.md` | Tests in scope, or a change that should have changed a test | What handwritten pipeline, system, policy and script tests must cover |
+| `checklists/migration-review-checklist.md` | An input is replaced, `migrate_from` is set, a variable is renamed or moved | Variables, implicit behaviour, state and release notes across an upgrade |
+| `references/common-wrong-claims.md` | Other reviewers' comments in scope | Claims that are often made and are wrong, with sources |
 | `entity-mappings/references/entity-field-catalog.md` | Entity data stream in scope (see entity detection rule) | ECS availability matrix, Must Have / Should Have field tables, disambiguation guide, field definition examples, entity field review checklist |
 | `entity-mappings/references/entity-pipeline-patterns.md` | Entity data stream in scope (see entity detection rule) | Categorization processors, `entity.id` mirroring, boolean coercion, relationship object patterns, anti-patterns, entity pipeline review checklist |
 | `checklists/entity-analytics-review-checklist.md` | entity-analytics in scope | Severity-tagged entity-analytics package review checklist |
