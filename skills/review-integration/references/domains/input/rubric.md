@@ -25,6 +25,28 @@ CEL-specific rows apply only when a CEL input is in scope.
 | Input | Unused manifest var paired with similarly named undeclared template var in the same stream | HIGH |
 | Input | Template var undeclared at every scope, no paired manifest var | MEDIUM (judgment: shared-template guards may be intended) |
 
+## Input facts the diff does not show
+
+- **`aws-cloudwatch` needs a region with a log group name.** The input rejects
+  a configuration that gives `log_group_name` or `log_group_name_prefix` and no
+  `region_name` ([`config.go` at v9.4.0](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/awscloudwatch/config.go#L67-L70)).
+  A template whose defaults render a log group prefix and an empty
+  `region_name` gives a policy that fails when the agent starts -- HIGH.
+- **`aws-cloudwatch` emits a fixed set of fields:** `message`,
+  `log.file.path`, `event.id`, `aws.cloudwatch.log_group`,
+  `aws.cloudwatch.log_stream`, `aws.cloudwatch.ingestion_time`,
+  `cloud.provider` and `cloud.region`
+  ([`createEvent`](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/awscloudwatch/processor.go#L43-L70)). A pipeline that
+  reads any other `aws.cloudwatch.*` field reads nothing in production, even
+  when a test fixture supplies it -- HIGH when a mapped field depends on it.
+- **A free-text variable in a YAML template needs `escape_string`** when its
+  value can hold a quote, a colon, a `#` or a newline:
+  `{{escape_string password}}`. Fleet's helper wraps the value in single
+  quotes and doubles the quotes inside
+  ([`agent.ts` at v9.4.0](https://github.com/elastic/kibana/blob/b2e39752e03b56f48f51943214475ddba1f8e974/x-pack/platform/plugins/shared/fleet/server/services/epm/agent/agent.ts#L242-L250)).
+  MEDIUM for a secret or a value users paste (a password, a token, a filter
+  expression); LOW for other free text.
+
 ## Additional review exceptions
 
 The following exceptions apply to CEL inputs.

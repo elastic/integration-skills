@@ -99,6 +99,11 @@ Two exceptions:
 
 ## Additional review exceptions
 
+- The link of a changelog entry that the diff only moves (the same entry
+  removed in one place and added in another, as a merge from the base branch
+  or a reordering does). It keeps the link of the pull request that wrote it.
+  Judge the links of new entries only.
+
 - A missing version bump or changelog entry on a PR whose package changes are
   internal metadata only (e.g. `owner.github`, CODEOWNERS entries). Such
   housekeeping does not require a release; absence of a bump is not a finding

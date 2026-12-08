@@ -119,6 +119,7 @@ Fleet applies retention differently per deployment type. On stateful stacks (sel
 - A data stream with `ilm_policy` but no `lifecycle.yml` (or package-level `lifecycle.yml`) is a finding: Serverless deployments have no retention at all.
 - A data stream with `lifecycle.yml` but no ILM policy is a finding unless the package is Serverless-only: stateful deployments get the default `logs` policy.
 - The ILM delete age and the lifecycle `data_retention` should express the same intent. ILM `delete.min_age` counts from rollover, so the effective stateful retention is between `min_age` and `rollover.max_age + min_age`; a 2d/3d ILM policy next to a 30d lifecycle (or the reverse) is a finding.
+- Data stream lifecycle `data_retention` is counted the same way: per backing index, from its rollover ([data stream lifecycle](https://www.elastic.co/docs/manage-data/lifecycle/data-stream#data-streams-lifecycle-how-it-works)). A document stays for the retention plus up to one rollover interval, so text that says "deleted N days after it is ingested" is inaccurate on both deployment types.
 - Every data stream that ships retention must be covered in `_dev/build/docs/README.md`: the period, the reason (usually repeated collection per interval), which mechanism applies on stateful versus Serverless, and how to override each (edit the ILM policy; `PUT _data_stream/<name>/_lifecycle` on Serverless). Compare `data_stream/*/lifecycle.yml`, `data_stream/*/manifest.yml` `ilm_policy`, and `elasticsearch/ilm/` against the README.
 - README text that describes only ILM, or only a lifecycle, or states "deleted after N days" without saying which deployment type that applies to, is incomplete.
 
@@ -151,5 +152,15 @@ Rule key: `duplicate_key` -- reviewed against source by the reviewer; a host may
 
 - The README (`_dev/build/docs/README.md`, and the generated `docs/README.md`) must describe what the package actually ships: every data stream it lists must exist, every data stream the package defines should be documented, and the described inputs, requirements, and setup steps must match the manifests.
 - Compare the README against the root manifest, the data stream directories, the data stream manifests, and the pipelines. A README describing a data stream that was renamed or removed in the same change is a finding, as is one describing fields the pipelines no longer produce.
+- Every statement about behaviour that the documentation or a changelog entry makes must be true of the code at this commit. Check the statements a change adds, and the ones it makes untrue:
+  - how a stream collects: "a full snapshot on every interval" is false when the template keeps a cursor and asks for changes since it;
+  - a version requirement, against `conditions` in the manifest and the versions the features need;
+  - an instruction, against what it acts on: editing the package's ILM policy does nothing for a data stream that references none;
+  - what is redacted or removed, against the processors that do it;
+  - a field said to be populated, against the pipeline;
+  - troubleshooting advice, for each stream it names;
+  - new text against existing notes about the same stream.
+- A changelog entry describes its own package's diff. In a change that edits many packages with one description, read each package's entry against that package's changes: a description that is true of some is false of the others.
+- MEDIUM when a user would act on the false statement or be misled about what is collected or protected; LOW otherwise.
 
 Rule key: `readme_matches_package_reality` -- owned by the structure reviewer.

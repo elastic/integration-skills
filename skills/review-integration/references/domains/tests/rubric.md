@@ -10,6 +10,15 @@ Canonical review guidance for standalone and hosted reviewers. Apply the
 |--------|---------|----------|
 | Tests | No handwritten pipeline test/input fixtures | HIGH |
 | Tests | Missing test-common-config.yml | HIGH |
+| Tests | A new data stream has no system test (`_dev/test/system/`), and nothing in the package says why its input cannot run in CI | MEDIUM |
+| Tests | The change adds or alters pagination or cursor logic, and no mock serves more than one page, a last page, and a rule for each page that matches the continuation value the program must send | MEDIUM |
+| Tests | The change fixes how a template renders a variable, and no policy test renders the value that used to break | MEDIUM |
+| Tests | A branch the change adds (in a pipeline, a Painless script or an input program) that no fixture or mock response reaches | MEDIUM |
+
+A test must exercise the change. When a change alters behaviour and leaves the
+tests alone, read the unchanged tests and mocks that cover it
+(`../../../checklists/test-review-checklist.md`): a mock written for the old
+pagination passes while the new one is never run.
 
 ## Rules with new-vs-existing severity adjustment
 

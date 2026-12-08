@@ -20,6 +20,8 @@ Severity-tagged checklist for reviewing CEL input programs. Use for self-review 
 - [ ] When the persisted position is an opaque token that the API can expire (`nextLink`, `skiptoken`, `after`, `nextPageToken`, scroll ID, vendor `cursor`), a non-expiring anchor (timestamp, last ID, or worklist) is stored beside it under `cursor`, and the program has a branch for the API's invalid-token response that clears the token and resumes from the anchor rather than returning the single-object error shape -- **MEDIUM** if the token is the only resumable state or an invalid token falls through to the generic error path
 - [ ] Full re-list streams (no "updated since" filter sent to the API, whole collection fetched every interval) have a `fingerprint → _id` processor in the pipeline **and** bounded retention for both deployment types: `ilm_policy` in the manifest pointing at `elasticsearch/ilm/*.json` (stateful; `lifecycle.yml` is ignored there) and a `lifecycle.yml` (Serverless). A long interval is not a mitigation. If the API accepts a change-timestamp lower bound, a watermark in `cursor` is expected instead -- **HIGH** if neither dedup nor retention is present; **MEDIUM** if only one is, or if only one deployment type is covered (elastic/integrations#20211)
 - [ ] Optional access patterns: use `.?field`, `.orValue(default)`, `has(obj.field)` for fields that may be absent -- **MEDIUM** if direct access on optional fields
+- [ ] A key that is present with the value `null` is not absent: `body.?items.orValue([])` yields `null`, not `[]`, and a macro over it fails the evaluation. Where an API can send `"items": null` (many do for an empty result), expect a type or null check before `map`, `filter`, `size` or an index -- **HIGH** if a normal empty response stops collection; **MEDIUM** otherwise
+- [ ] An index into a list or into the result of `split` is used only after the length is checked, and a placeholder value in a path (`-`, `*`, an empty segment) is not emitted as a real identifier -- **MEDIUM**
 - [ ] On error paths, cursor handling must match the error shape:
   - Single-object `{"events": {"error": {...}}}` — the input ignores the cursor this evaluation returned and keeps the last good one, so the next evaluation retries from it (`references/cel-validator-procedure.md` has the source). Do NOT flag cursor absence here, and do not claim that the cursor is reset, deleted or lost.
   - Array `{"events": [{"error": {...}}]}` — cursor MUST be preserved (event indexed, processing continues). **HIGH** if cursor lost with array error shape.
@@ -35,6 +37,8 @@ Severity-tagged checklist for reviewing CEL input programs. Use for self-review 
 - [ ] Pagination terminates: there must be a condition that sets `want_more: false` (empty response, no next cursor, max page reached) -- **CRITICAL** if no termination condition
 - [ ] Pagination continuation uses API response fields (next_cursor, has_more, etc.), not event count -- **HIGH** if `want_more: size(events) > 0`
 - [ ] For timestamp-based cursors, cursor defaults use `now` global for upper bound, not `now()` function -- **MEDIUM** if using `now()` (unstable within evaluation)
+- [ ] Keyset pagination (the next request asks for "rows after the last key seen") orders by a key that is unique. A timestamp alone cannot tell apart rows that share it: a page that ends inside a group of equal timestamps drops the rest of the group with `>` and repeats it with `>=`. Expect a unique tie-breaker column in the order and in the cursor -- **HIGH** if rows can be skipped or a page can repeat without end
+- [ ] A cursor taken from a timestamp keeps the source's full precision. A value cut to milliseconds and compared against microsecond rows loses or repeats the rows inside that millisecond, and a full page of such ties never advances -- **HIGH** if a loop or a loss can happen; **MEDIUM** otherwise
 
 ## Authentication transport
 
@@ -59,7 +63,7 @@ Severity-tagged checklist for reviewing CEL input programs. Use for self-review 
 
 - [ ] `redact.fields` and `secret_fields` (if present in manifest) are consistent. Every secret in manifest should be redacted in CEL config -- **HIGH** if mismatch
 - [ ] No Handlebars `{{` syntax inside the `program:` block. Use `state` to pass manifest variables into the CEL program -- **CRITICAL** if Handlebars in program (breaks CEL compilation)
-- [ ] Request tracer: prefer data stream level `enable_request_tracer` variable over input-level. Default value should be `false` -- **MEDIUM** if at wrong level
+- [ ] Request tracer: prefer data stream level `enable_request_tracer` variable over input-level. Default value should be `false` -- **MEDIUM** if at wrong level; **HIGH** when `enabled:` is rendered from a variable that has no default at all (the input rubric says why)
 
 ## Formatting
 

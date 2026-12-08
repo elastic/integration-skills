@@ -20,3 +20,25 @@ Severities for the Kibana 9.x checks in `dashboard-review/SKILL.md`:
 | All-ES\|QL dashboard with `vis` panels and no dashboard-level `data_stream.dataset` filter (passes CI, unscoped) | LOW |
 | New dashboard title does not follow `[<Logs\|Metrics> <Package>] <Name>` (or `[<Product> OTel] <Name>` in OTel content packages) | LOW |
 | New dashboard on a 9.4+ package without a description, or without sections at roughly 6+ visualization panels | LOW |
+
+## What a panel says
+
+The checks above are about structure. They do not tell whether a chart says
+something true. For each panel a change adds or edits, read the query, the
+aggregation and the formatter together:
+
+| Finding | Severity |
+|---------|----------|
+| A stacked chart of series that do not add up (rates, percentages, averages): the height of the stack means nothing | MEDIUM |
+| A ratio whose numerator and denominator cover different populations: the total counts items that the numerator can never include | MEDIUM |
+| A duration or size formatter whose unit is not the unit of the field. Read the unit from the field's name and mapping; milliseconds, microseconds and nanoseconds all occur | MEDIUM |
+| Panels on one dashboard that show the same measure and compute it differently | MEDIUM |
+| A drilldown or link that assumes one space or namespace when the panel can show rows from several | MEDIUM |
+| A label, a title or README text that states a boundary the query does not use (a strict comparison in the text, an inclusive one in the query) | LOW |
+| A multi-series chart with its legend hidden, so the series cannot be told apart | LOW |
+| Two panels on one dashboard with the same title | LOW |
+| A column whose declared type is not the type of the query's result | LOW |
+
+Source: the dashboard findings that maintainers accepted on merged pull
+requests of elastic/integrations between July and October 2026. None of them
+is reachable from a structure check.

@@ -68,6 +68,16 @@ Severity-tagged checklist. Each item: what to check, violation criteria, severit
 - [ ] No hardcoded sensitive values in processors -- **CRITICAL**
 - [ ] Credential-shaped policy vars referenced by the stream (tokens, secrets, passwords, API keys) are declared with `secret: true` in the manifest -- **HIGH** if plain
 
+### Scripts that redact, sanitise or reshape
+
+For each `script` processor the change adds or edits, ask what happens when a value is not the shape the script expects: absent, null, empty, a list where it expects a string, a map where it expects a list, shorter than it indexes.
+
+- [ ] A script that removes or masks sensitive content fails closed: when the value it decides on is absent, empty or of another type, the content is dropped, not kept. A comparison such as `ctx.kind == 'secret'` is false for `['secret']` and for `''`, and the content then stays in `_source` -- **HIGH** if an unexpected shape lets sensitive content through
+- [ ] The removal reaches the same structure where it is nested: each item of a list, and each object of a list or watch response, not only the top-level object -- **MEDIUM** (**HIGH** for sensitive content)
+- [ ] A type guard leaves a value that the later processors and the field mapping accept: a guard that admits more types than the next comparison or the mapping can take only moves the failure -- **MEDIUM**
+- [ ] Normalising an empty value also covers the key being absent, which is what a source that omits empty fields sends -- **MEDIUM**
+- [ ] An index into a list or into the result of a split is used only after the length is checked, and a placeholder or wildcard value (`-`, `*`, an empty segment) is not treated as a real identifier -- **MEDIUM**; **HIGH** if ordinary events fail into `pipeline_error`
+
 ### When reviewing a diff
 
 Prioritize: the changed processors, their error handling (do they have processor-level on_failure or at least correct pipeline-level handling?), and their field declarations (are the new fields declared in fields/ files?).
