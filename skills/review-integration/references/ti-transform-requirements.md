@@ -223,20 +223,24 @@ This list is a point-in-time snapshot. Verify against the package's `fields/` fi
 
 ## TI transform review checklist
 
-- [ ] Package is named `ti_<vendor>` and IOC destinations are `logs-<package>_latest.*`, so `kibana_system` has the privileges ILM and transforms need -- **HIGH** if not, for a new TI package with transforms or ILM
-- [ ] Every indicator data stream is read by an IOC latest transform -- **HIGH** for a new package or new indicator data stream; report known gaps in existing packages as existing issues
-- [ ] README documents the destination alias, that rules and queries should use it, and IOC expiration -- **MEDIUM** if missing
-- [ ] Every IOC source data stream ships an ILM policy in `elasticsearch/ilm/`, references it with `ilm_policy` in its manifest, and ships `lifecycle.yml` -- **HIGH** if a new source data stream has neither; **MEDIUM** if one of the three is missing
-- [ ] Source retention is short (days, not months) -- **MEDIUM** if long without a stated reason
-- [ ] README documents source retention per deployment type and how to change it -- **LOW** if missing
-- [ ] Every IOC source data stream defines `labels.is_ioc_transform_source` as `constant_keyword` `"true"` -- **HIGH** if missing or set only as `labels.is_transform_source`
-- [ ] Each IOC transform destination defines `labels.is_ioc_transform_source` as `constant_keyword` `"false"` -- **MEDIUM** if missing
-- [ ] `unique_key` does not include `data_stream.namespace` -- **HIGH** if it does
-- [ ] `unique_key` includes `event.dataset` when the transform reads more than one data stream -- **MEDIUM** if missing
-- [ ] Destination maps `data_stream.namespace` as `keyword` -- **HIGH** if `constant_keyword`
-- [ ] Destination maps `event.ingested` statically (`external: ecs`) -- **MEDIUM** if missing
-- [ ] Destination `retention_policy` present, on an expiry field when the source provides or computes one -- **HIGH** if missing
-- [ ] Sync on `event.ingested` with `delay: 120s` -- **MEDIUM** if wrong field, **LOW** if delay differs
-- [ ] `frequency: 30s` -- **LOW**
-- [ ] `dest.aliases` with `move_on_creation: true` -- **MEDIUM** if missing
-- [ ] Destination index suffix and `fleet_transform_version` bumped when destination field definitions change, so existing installs get the new mapping (repo practice, as in #20002 and #22123) -- **HIGH** if not bumped
+Each item has an id (`TI-1`). Ids are stable: a new item takes the next free number wherever it is
+placed, and the number of a removed item is not used again. A host may ask for the id of the rule
+behind a finding.
+
+- [ ] TI-1 Package is named `ti_<vendor>` and IOC destinations are `logs-<package>_latest.*`, so `kibana_system` has the privileges ILM and transforms need -- **HIGH** if not, for a new TI package with transforms or ILM
+- [ ] TI-2 Every indicator data stream is read by an IOC latest transform -- **HIGH** for a new package or new indicator data stream; report known gaps in existing packages as existing issues
+- [ ] TI-3 README documents the destination alias, that rules and queries should use it, and IOC expiration -- **MEDIUM** if missing
+- [ ] TI-4 Every IOC source data stream ships an ILM policy in `elasticsearch/ilm/`, references it with `ilm_policy` in its manifest, and ships `lifecycle.yml` -- **HIGH** if a new source data stream has neither; **MEDIUM** if one of the three is missing
+- [ ] TI-5 Source retention is short (days, not months) -- **MEDIUM** if long without a stated reason
+- [ ] TI-6 README documents source retention per deployment type and how to change it -- **LOW** if missing
+- [ ] TI-7 Every IOC source data stream defines `labels.is_ioc_transform_source` as `constant_keyword` `"true"` -- **HIGH** if missing or set only as `labels.is_transform_source`
+- [ ] TI-8 Each IOC transform destination defines `labels.is_ioc_transform_source` as `constant_keyword` `"false"` -- **MEDIUM** if missing
+- [ ] TI-9 `unique_key` does not include `data_stream.namespace` -- **HIGH** if it does
+- [ ] TI-10 `unique_key` includes `event.dataset` when the transform reads more than one data stream -- **MEDIUM** if missing
+- [ ] TI-11 Destination maps `data_stream.namespace` as `keyword` -- **HIGH** if `constant_keyword`
+- [ ] TI-12 Destination maps `event.ingested` statically (`external: ecs`) -- **MEDIUM** if missing
+- [ ] TI-13 Destination `retention_policy` present, on an expiry field when the source provides or computes one -- **HIGH** if missing
+- [ ] TI-14 Sync on `event.ingested` with `delay: 120s` -- **MEDIUM** if wrong field, **LOW** if delay differs
+- [ ] TI-15 `frequency: 30s` -- **LOW**
+- [ ] TI-16 `dest.aliases` with `move_on_creation: true` -- **MEDIUM** if missing
+- [ ] TI-17 Destination index suffix and `fleet_transform_version` bumped when destination field definitions change, so existing installs get the new mapping (repo practice, as in #20002 and #22123) -- **HIGH** if not bumped

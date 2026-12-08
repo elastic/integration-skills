@@ -32,6 +32,10 @@ removed template is the only record of it. Read it from the base branch.
 
 ## Checklist
 
+Each item has an id (`MIG-1`). Ids are stable: a new item takes the next free number wherever it is
+placed, and the number of a removed item is not used again. A host may ask for the id of the rule
+behind a finding.
+
 ### Variables
 
 - [ ] MIG-1 Every variable of the old stream has a variable of the same name in the new one, or a variable-level `migrate_from`, or is documented as not migrated. Go through the old manifest's list one by one, the free-form variables included -- **HIGH** if a setting that a user configured stops applying without a word

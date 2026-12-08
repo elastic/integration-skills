@@ -12,6 +12,10 @@ find the test that would fail if that part were wrong. When the change leaves
 a test or a mock untouched, read the untouched file: a mock written for the
 old behaviour passes while the new behaviour is never run.
 
+Each item has an id (`TEST-1`). Ids are stable: a new item takes the next free number wherever it is
+placed, and the number of a removed item is not used again. A host may ask for the id of the rule
+behind a finding.
+
 ### Pipeline tests (`_dev/test/pipeline/`)
 
 - [ ] TEST-1 Each branch the change adds or alters (a router condition, a sub-pipeline, a branch inside a Painless script, a conditional processor) has an input event that reaches it -- **MEDIUM**
