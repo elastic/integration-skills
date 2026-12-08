@@ -30,5 +30,8 @@ The following exceptions apply to CEL inputs.
 
 - `max_executions` in CEL — defaults to 1000 if not specified. Do not flag its absence.
 - CEL error shape: single-object `{"events": {"error": {...}}}` is intentional —
-  it signals retry/halt semantics where the agent handles cursor. Do NOT flag this
-  as 'cursor lost'. The single-object shape is the correct pattern for non-recoverable errors.
+  it signals retry/halt semantics. The input drops only the cursor that this
+  evaluation returned and keeps the last good cursor, so the next evaluation
+  retries from it (source in `../../cel-validator-procedure.md`). Do NOT flag
+  this as 'cursor lost', 'cursor deleted' or 'the lookback is reset'. The
+  single-object shape is the correct pattern when data was not collected.

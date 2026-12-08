@@ -231,7 +231,7 @@ For full code examples, optional-header syntax, and config-level auth scope deta
 
 Every CEL program must handle HTTP errors. Two forms:
 
-- **Single-object error (retry):** `"events": {"error": {...}}` — logs at ERROR, sets degraded status, **deletes the cursor** so the next evaluation retries. Use when data was not collected.
+- **Single-object error (retry):** `"events": {"error": {...}}` — logs at ERROR, sets degraded status, and **does not update the cursor**: the input keeps the last good cursor, so the next evaluation retries from it. Use when data was not collected.
 - **Array error (advance):** `"events": [{"error": {...}}]` — cursor **is** updated. Use when the program should advance past the error. Requires a `terminate` processor in the ingest pipeline (ES 8.16.0+).
 
 Error message format: `"METHOD path: body-or-status"`. Code examples: `references/cel-idioms.md`.

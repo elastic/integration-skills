@@ -21,13 +21,13 @@ Severity-tagged checklist for reviewing CEL input programs. Use for self-review 
 - [ ] Full re-list streams (no "updated since" filter sent to the API, whole collection fetched every interval) have a `fingerprint → _id` processor in the pipeline **and** bounded retention for both deployment types: `ilm_policy` in the manifest pointing at `elasticsearch/ilm/*.json` (stateful; `lifecycle.yml` is ignored there) and a `lifecycle.yml` (Serverless). A long interval is not a mitigation. If the API accepts a change-timestamp lower bound, a watermark in `cursor` is expected instead -- **HIGH** if neither dedup nor retention is present; **MEDIUM** if only one is, or if only one deployment type is covered (elastic/integrations#20211)
 - [ ] Optional access patterns: use `.?field`, `.orValue(default)`, `has(obj.field)` for fields that may be absent -- **MEDIUM** if direct access on optional fields
 - [ ] On error paths, cursor handling must match the error shape:
-  - Single-object `{"events": {"error": {...}}}` — cursor is intentionally NOT preserved (agent retries from last known good state). Do NOT flag cursor absence here.
+  - Single-object `{"events": {"error": {...}}}` — the input ignores the cursor this evaluation returned and keeps the last good one, so the next evaluation retries from it (`references/cel-validator-procedure.md` has the source). Do NOT flag cursor absence here, and do not claim that the cursor is reset, deleted or lost.
   - Array `{"events": [{"error": {...}}]}` — cursor MUST be preserved (event indexed, processing continues). **HIGH** if cursor lost with array error shape.
 
 ## Error handling
 
 - [ ] HTTP status code checked after every request (`resp.StatusCode != 200` or similar) -- **HIGH** if no status check
-- [ ] Error shape: single-object `{"events": {"error": {"code": "...", "id": "...", "message": "..."}}, "want_more": false}` = retry/halt semantics (cursor deleted, agent retries). Array `{"events": [{"error": {"code": "...", "id": "...", "message": "..."}}], "want_more": false}` = advance semantics (cursor preserved, event indexed). Choose shape based on whether the error is recoverable -- **HIGH** if error events use wrong shape for the scenario
+- [ ] Error shape: single-object `{"events": {"error": {"code": "...", "id": "...", "message": "..."}}, "want_more": false}` = retry/halt semantics (the returned cursor is ignored, the last good cursor is kept, the next evaluation retries). Array `{"events": [{"error": {"code": "...", "id": "...", "message": "..."}}], "want_more": false}` = advance semantics (cursor preserved, event indexed). Choose shape based on whether the error is recoverable -- **HIGH** if error events use wrong shape for the scenario
 - [ ] `want_more` is false on all error paths -- **CRITICAL** if want_more true on error (causes infinite error loop)
 
 ## Pagination

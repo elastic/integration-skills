@@ -125,7 +125,7 @@ The alternative form uses `[{"message": "retry"}]` with `- drop_event.when.equal
 
 Two error event forms with distinct semantics:
 
-**Single-object error (retry):** `"events": {"error": {...}}` — the input logs at ERROR, sets degraded status, and **deletes the cursor** so the next evaluation retries. Use when data was not collected.
+**Single-object error (retry):** `"events": {"error": {...}}` — the input logs at ERROR, sets degraded status, and **does not update the cursor**: it keeps the last good cursor, so the next evaluation retries from it. Use when data was not collected.
 
 ```cel
 {
