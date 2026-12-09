@@ -1,0 +1,37 @@
+# Scenario: another namespace ("team a") with 1 small replica(s), so the namespace views can compare sizes.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: __NAMESPACE__-team-a
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: team-a-app
+  namespace: __NAMESPACE__-team-a
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: team-a
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: team-a-app}
+  template:
+    metadata:
+      labels:
+        app: team-a-app
+        app.kubernetes.io/managed-by: k8s-otel-testing-skill
+        k8s-otel-testing/tag: __TAG__
+        scenario: team-a
+    spec:
+      containers:
+        - name: c
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; sleep 1; done"]
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 32Mi}

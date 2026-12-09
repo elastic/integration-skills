@@ -29,7 +29,7 @@ Have an idea for a new skill, a better workflow, or an improvement to an existin
 
 ### Scope
 
-This repository contains skills (structured markdown and reference docs), not application code. The core deliverable is the `skills/` directory. Each skill follows the [Agent Skills](https://agentskills.io/) open standard.
+This repository contains skills (structured markdown and reference docs), not application code. The core deliverable is the `skills/` directory. Each skill follows the [Agent Skills](https://agentskills.io/) open standard. A skill may ship small helper scripts under `scripts/` when a workflow needs deterministic steps (for example `skills/k8s-otel-testing/`); keep them dependency-free, never print secrets, and support `--help` and `--dry-run`.
 
 ## Code of conduct
 

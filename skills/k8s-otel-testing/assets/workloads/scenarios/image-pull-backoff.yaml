@@ -1,0 +1,14 @@
+# Scenario: ImagePullBackOff. The image does not exist, so the pod stays Pending/Waiting and never runs.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image-pull-backoff
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: image-pull-backoff
+spec:
+  containers:
+    - name: c
+      image: busybox:this-tag-does-not-exist

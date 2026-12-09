@@ -1,0 +1,24 @@
+# Scenario: Succeeded pod. A one-shot Job that prints and exits 0 (phase Succeeded).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-succeeded
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: succeeded
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/managed-by: k8s-otel-testing-skill
+        k8s-otel-testing/tag: __TAG__
+        scenario: succeeded
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: c
+          image: busybox:1.36
+          command: ["sh", "-c", "echo done"]
