@@ -266,7 +266,7 @@ Transform output fields live at `elasticsearch/transform/<name>/fields/fields.ym
 ## Version increment rules
 
 - Changes to `pivot`/`source`/`latest` config require a bump in `_meta.fleet_transform_version`
-- A change to the destination's field definitions (a new type for a field, a field that the destination's dynamic mapping has already typed) requires a bump in `_meta.fleet_transform_version` **and** a new `dest.index` version suffix. A destination index keeps the mapping it was created with, so without a new index an existing installation never gets the new types (repo practice: elastic/integrations#20002, #22123; `ti-transform-requirements.md` has the same rule for IOC transforms) -- **HIGH** if neither is bumped
+- A change to the destination's field definitions (a new type for a field, a field that the destination's dynamic mapping has already typed) requires a bump in `_meta.fleet_transform_version` **and** a new `dest.index` version suffix. A destination index keeps the mapping it was created with, so without a new index an existing installation never gets the new types (repo practice: elastic/integrations#20002, #22123; `ti-transform-requirements.md` has the same rule for IOC transforms) -- **HIGH** if either is missing: a bump of `_meta.fleet_transform_version` alone keeps the old destination index
 - A field-only change that adds a field no document has carried yet, to a destination with static mappings, may not require a bump
 - Breaking changes require changelog documentation
 

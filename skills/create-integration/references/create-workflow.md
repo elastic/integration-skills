@@ -50,8 +50,6 @@ Before creating any files, verify all required tools are present. Run the Precon
 
 See `package-spec` for why these are the new-package defaults.
 
-**Exception — Kibana 8.19 support:** only when the requester asks for the package to install on the 8.x line as well, use `format_version: "3.4.2"` and `conditions.kibana.version: "^8.19.0 || ^9.4.0"`, and build nothing that 8.19 lacks (a spec feature above 3.4, an agent feature, a dashboard setting). See `package-spec`.
-
 **Exception — Federated Identity (Cloud Connectors):** if the package will use `provider_permissions` / `var_groups` for AWS identity federation, keep `format_version: "3.6.5"` and use `conditions.kibana.version: "^9.6.0"` and `conditions.agent.version: "^9.4.0"`. Follow `input-configurations` -> `references/federated-identity-aws.md` for the full procedure; see `package-spec` for schema floors.
 
 **Agentless (Elastic Managed):** if any planned data stream uses a `cel` or `httpjson` input, enable agentless on its policy template now (`deployment_modes.agentless.enabled: true`, `release: beta`, owner-team metadata) and add the Elastic Managed README subsections. Follow `package-spec` -> `references/manifest-rules.md` -> **Agentless (Elastic Managed) deployment for API inputs**.

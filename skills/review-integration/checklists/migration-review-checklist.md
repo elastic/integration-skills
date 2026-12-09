@@ -44,7 +44,7 @@ behind a finding.
 
 ### What the old input did without being told
 
-- [ ] MIG-4 Behaviour that was implicit in the old input is explicit in the new one. `httpjson` sets `Accept: application/json` on every request and `Content-Type: application/json` on a request with a body ([`request.go` at v9.4.0](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/httpjson/request.go#L482-L497)); a CEL program sends only the headers it sets -- **MEDIUM**; **HIGH** if the API refuses the request without them
+- [ ] MIG-4 Behaviour that was implicit in the old input is explicit in the new one. `httpjson` sets `Accept: application/json` on every request and `Content-Type: application/json` on a `POST` request that sets no `Content-Type` of its own ([`request.go` at v9.4.0](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/httpjson/request.go#L482-L497)); a CEL program sends only the headers it sets -- **MEDIUM**; **HIGH** if the API refuses the request without them
 - [ ] MIG-5 Pagination, the request window, retries and rate limiting give the same collection as before, or the changelog states the difference -- **MEDIUM**
 
 ### State and documents

@@ -61,7 +61,7 @@ Rule key: `template_vars_judgment_residue` -- owned by the input reviewer.
 ## Root manifest to data stream manifest
 
 - Data stream `manifest.yml` must NOT set its own `format_version` or `conditions` -- these belong only in the root manifest.
-- Root manifest `format_version` and `conditions.kibana.version` must agree with each other and with what the package uses. Neither has a fixed value: `format_version` must have the features used (Federated Identity needs `3.6.4` or later), and every Kibana line the constraint admits must be able to read it and to provide the agent and Kibana features the package uses. A constraint is not a finding because it is low, and a new package on `"3.6.5"` with `"^9.4.0"` is not a finding because a lower pair would do. The Kibana lines, the spec each reads and the severities are in the [structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec). For existing packages, raise a mismatch only when the pull request changes either value or adds the feature that needs the newer version.
+- Root manifest `format_version` and `conditions.kibana.version` must agree with each other and with what the package uses. A new package takes `"3.6.5"` with `"^9.4.0"`; flag as HIGH a new package below either. For an existing package neither has a fixed value: `format_version` must have the features used (Federated Identity needs `3.6.4` or later), and every Kibana line the constraint admits must be able to read it and to provide the agent and Kibana features the package uses. An existing package's constraint is not a finding because it is low. The Kibana lines, the spec each reads and the severities are in the [structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec). For existing packages, raise a mismatch only when the pull request changes either value or adds the feature that needs the newer version.
 
 Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 
@@ -135,10 +135,10 @@ Rule key: `cel_cursor_and_relist_bound` -- owned by the input reviewer.
 ## Link files
 
 - A `*.link` file stands for a copy of another file of the repository. Its first line has the included file's path, relative to the link file's folder, and the SHA-256 of that file's content. `elastic-package check` fails with "linked file is not up to date" when the recorded checksum is not that of the content, and a link with no checksum is never up to date (`internal/files/linkedfiles.go` in elastic/elastic-package).
-- A link goes stale when its included file changes and the link file is not in the diff. When a change edits a file that other data streams or packages link to, look for the links that name it, not only at the link files the change touches. A stale link is HIGH: the package fails `check` until the link is refreshed (`elastic-package links update`).
-- Review a link file as the file it stands for. A change to a shared field file or template changes every data stream that links to it: read the change against each of them.
+- A link goes stale when its included file changes and the link file is not in the diff. CI fails on a stale link until it is refreshed (`elastic-package links update`), so a stale checksum is not a review finding.
+- Review a link file as the file it stands for. A change to a shared field file or template changes every data stream that links to it: look for the links that name the file, not only at the link files the change touches, and read the change against each of them. CI does not do this part.
 
-Rule key: `link_checksum` -- reviewed against source by the reviewer; a host may supply a `link_checksum` observation as evidence.
+Rule key: `link_checksum` -- the checksum is enforced by CI; a host's `link_checksum` observation is context, not a finding.
 
 ## Repeated keys
 

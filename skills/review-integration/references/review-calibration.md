@@ -33,7 +33,8 @@ not verify a whole package.
 An observation that a host supplies in `context/diagnostics.json` is a fact
 that a program found, not a finding. Check each observation against the
 source. Report it as a finding, with the severity its rule gives, when the
-source confirms it. Leave it out only when the source shows that it is not a
+source confirms it, unless the table below says that CI enforces it. Leave it
+out only when the source shows that it is not a
 defect. An observation that is absent says nothing: the program may not have
 run, and it sees only the case it was written for.
 
@@ -43,14 +44,22 @@ defect is described:
 | `check` | What the program found | Rule and severity |
 |---|---|---|
 | `changelog_link_shape`, `changelog_placeholder`, `changelog_link_mismatch` | An added changelog `link` is not a pull request URL, has a placeholder number, or names another pull request | [First-version leniency](domains/conflicts-core.md#first-version-leniency): a note or LOW |
-| `changelog_version_mismatch` | The newest `changelog.yml` version is not the root manifest's `version` | [Structure rubric](domains/structure/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
-| `changelog_type_bump` | The entry type contradicts the size of the version bump | [Structure rubric, "Release context"](domains/structure/rubric.md#release-context): LOW |
+| `changelog_version_mismatch` | The newest `changelog.yml` version is not the root manifest's `version` | Enforced by CI: not a finding (below) |
+| `changelog_type_bump` | The entry type contradicts the size of the version bump | [Structure rubric, "Release context"](domains/structure/rubric.md#release-context): LOW for the two cases named there; an `enhancement` in a patch bump is not a finding |
 | `kibana_floor_spec` | `format_version` is above the spec that an admitted Kibana line reads | [Structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec): HIGH for a new package, MEDIUM for an existing one |
-| `owner_codeowners` | `owner.github` is not among the package's owners in `.github/CODEOWNERS` | [Structure rubric](domains/structure/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
+| `owner_codeowners` | `owner.github` is not among the package's owners in `.github/CODEOWNERS` | Enforced by CI: not a finding (below) |
 | `entity_ecs_pin` | A new entity data stream on an ECS pin below the entity floor | [Fields rubric](domains/fields/rubric.md#version-related-rules) and `entity_ecs_pin_minimum` in [consistency-rules.md](consistency-rules.md#build-config-to-pipeline-consistency): HIGH |
-| `link_checksum` | A `.link` file's recorded checksum is not that of the file it includes | [consistency-rules.md, "Link files"](consistency-rules.md#link-files): HIGH |
+| `link_checksum` | A `.link` file's recorded checksum is not that of the file it includes | Enforced by CI: not a finding (below). Still read the change against each file that links to it: [consistency-rules.md, "Link files"](consistency-rules.md#link-files) |
 | `tracer_default` | A request tracer's `enabled` is rendered from a variable with no default | [Input rubric](domains/input/rubric.md#universal-rules-same-severity-regardless-of-package-age): HIGH |
 | `duplicate_key` | One mapping of a YAML or JSON file names a key twice | [consistency-rules.md, "Repeated keys"](consistency-rules.md#repeated-keys): HIGH or MEDIUM by what is dropped |
+
+Three of these restate a check that CI already fails on:
+`changelog_version_mismatch` (the version integrity check of the package
+spec, in `elastic-package lint`), `owner_codeowners` (the repository's
+CODEOWNERS check) and `link_checksum` (`elastic-package check`). The author
+sees the failure and its message without a reviewer, so none of the three is
+a finding ([repo-conventions.md](repo-conventions.md), "Enforced by CI"). Use
+one only as context for another finding.
 
 A `check` that this table does not have is still a fact to check: judge the
 defect it describes with the rubric of its file's domain.

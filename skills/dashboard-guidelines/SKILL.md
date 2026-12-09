@@ -37,9 +37,7 @@ Before creating or updating dashboard assets, verify:
 3. sample data exists and dashboards can be validated against realistic events/metrics
 4. the package's Kibana floor is known: the lowest version admitted by
    `conditions.kibana.version` in `manifest.yml`. New packages use `^9.4.0`
-   (see `package-spec`); an existing package, or a new one that must also
-   install on the 8.x line, often has a floor of 8.19.
-   The floor decides which dashboard settings you may use
+   (see `package-spec`). The floor decides which dashboard settings you may use
    (see "Settings that need a newer Kibana" below).
 
 ## Authoring paths

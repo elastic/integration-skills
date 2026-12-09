@@ -75,6 +75,6 @@ section in `../fields/rubric.md`.
   the Fleet fix elastic/kibana#230479 (below 8.18.5, 8.19.0–8.19.1,
   9.0.0–9.0.4, or 9.1.0–9.1.1). When the constraint admits only fixed
   releases (`^9.4.0`, or `^8.19.2 || ^9.4.0`), absence is not a finding, and
-  presence on an existing package is not a finding either. A new package on
+  presence on an existing package is not a finding either. A constraint of
   `^8.19.0 || ^9.4.0` admits 8.19.0 and 8.19.1, so the processor is needed
   there.

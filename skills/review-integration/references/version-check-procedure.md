@@ -34,10 +34,11 @@ The integration's true minimum beats version is the maximum of:
 
 If the declared `conditions.kibana.version` is lower than this combined minimum, flag it.
 
-Check every line the constraint admits, not only the lowest: `^8.19.0 || ^9.4.0`
-admits 8.19.x and 9.4 onward, and a function or option must exist in both. A
-constraint is wrong only for what the package uses. A low floor with nothing
-that needs a newer agent is not a finding (see the
+Check every line the constraint admits, not only the lowest: `^8.19.2 || ^9.4.0`
+admits 8.19.2 onward on the 8.x line and 9.4 onward, and a function or option
+must exist in both. On an existing package a constraint is wrong only for what
+the package uses: a low floor with nothing that needs a newer agent is not a
+finding. A new package takes `^9.4.0` (see the
 [structure rubric](domains/structure/rubric.md#version-related-rules)).
 
 ## Worked example

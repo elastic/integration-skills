@@ -33,7 +33,7 @@ CEL-specific rows apply only when a CEL input is in scope.
   A template whose defaults render a log group prefix and an empty
   `region_name` gives a policy that fails when the agent starts -- HIGH.
 - **`aws-cloudwatch` emits a fixed set of fields:** `message`,
-  `log.file.path`, `event.id`, `aws.cloudwatch.log_group`,
+  `log.file.path`, `event.id`, `event.ingested`, `aws.cloudwatch.log_group`,
   `aws.cloudwatch.log_stream`, `aws.cloudwatch.ingestion_time`,
   `cloud.provider` and `cloud.region`
   ([`createEvent`](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/awscloudwatch/processor.go#L43-L70)). A pipeline that

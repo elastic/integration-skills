@@ -53,7 +53,7 @@ For package directory layout and required files, see `create-integration` -> `re
 
 The `format_version` field in `manifest.yml` declares which [elastic/package-spec](https://github.com/elastic/package-spec) version the package conforms to.
 
-**New packages:** use `"3.6.5"`, with the new-package Kibana floor `"^9.4.0"` (see below). The two values go together, because a Kibana line installs only the specs it can read: Kibana 8.19 and 9.1 read specs up to `3.4`, 9.2 and 9.3 up to `3.5`, 9.4 and 9.5 up to `3.6`, 9.6 up to `3.7` (table and source: `review-integration/references/domains/structure/rubric.md`). Never pair a `format_version` with a floor that admits a line that cannot read it. A new package that must also install on Kibana 8.19 takes `"3.4.2"` with `"^8.19.0 || ^9.4.0"` instead, and then uses no feature above spec 3.4. Never use a `-next` (unreleased) version. 3.6.0+ enforces processor `tag` and global `on_failure` validation on ingest pipelines; build pipelines per the `ingest-pipelines` skill at every spec version, so that a later bump needs no pipeline work.
+**New packages:** use `"3.6.5"`, with the new-package Kibana floor `"^9.4.0"` (see below). The two values go together, because a Kibana line installs only the specs it can read: Kibana 8.19 and 9.1 read specs up to `3.4`, 9.2 and 9.3 up to `3.5`, 9.4 and 9.5 up to `3.6`, 9.6 up to `3.7` (table and source: `review-integration/references/domains/structure/rubric.md`). Never pair a `format_version` with a floor that admits a line that cannot read it. Never use a `-next` (unreleased) version. 3.6.0+ enforces processor `tag` and global `on_failure` validation on ingest pipelines; build pipelines per the `ingest-pipelines` skill at every spec version, so that a later bump needs no pipeline work.
 
 **Existing packages:** use the minimum version that supports the features the package actually uses, not the latest available spec version. Bumping without needing new features:
 - forces users to run a newer Kibana than necessary
@@ -82,13 +82,9 @@ See `references/format-version-features.md` for the full feature-to-version tabl
 
 ## conditions.kibana.version
 
-**New packages:** use `"^9.4.0"`, with `format_version: "3.6.5"`. This is the default when you create a package: it is built and tested against the current stack, it may use the current dashboard and agent features, and spec 3.6 checks its pipelines. Raise the floor for something the package uses that needs a newer line (Federated Identity, below).
+**New packages:** use `"^9.4.0"`, with `format_version: "3.6.5"`. Newly added integrations must require Kibana 9.4 or later. Reviewers flag a new package whose constraint admits anything below 9.4. Raise the floor for something the package uses that needs a newer line (Federated Identity, below).
 
-A lower floor is a choice, not a mistake. When the package must also install on the maintained 8.x line, use `"^8.19.0 || ^9.4.0"` with `format_version: "3.4.2"`, use nothing that 8.19 lacks (a spec feature above 3.4, an agent feature, a dashboard setting), and test it there. Do this when the requester asks for 8.x support, not by default.
-
-**When reviewing:** there is no fixed floor. A floor is wrong when a Kibana line it admits cannot read the package's `format_version` or lacks a feature the package uses; it is not wrong because it is low, and `"^9.4.0"` is not wrong because a lower floor would do. Reviewers flag the mismatch, not the floor.
-
-**Existing packages:** keep the current constraint. Only raise it when the package uses a feature that needs a newer stack. Do not bump an existing package to `^9.4.0` just to match the new-package default.
+**Existing packages:** keep the current constraint. Only raise it when the package uses a feature that needs a newer stack. Do not bump an existing package to `^9.4.0` just to match the new-package floor. An existing constraint is wrong when a Kibana line it admits cannot read the package's `format_version` or lacks a feature the package uses; it is not wrong because it is low.
 
 This is set in the **root** `manifest.yml` only -- data stream manifests must NOT set their own `conditions`.
 

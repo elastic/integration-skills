@@ -13,11 +13,9 @@ This reference covers package structure; it does not introduce a standalone
 |--------|---------|----------|
 | Manifest | format_version too low for features used | HIGH |
 | Manifest | conditions.kibana.version too low for agent or Kibana features used | HIGH |
-| Manifest | `conditions.kibana.version` is low (8.19, for example) and every admitted line can provide what the package uses | Not a finding |
+| Manifest | On an existing package, `conditions.kibana.version` is low (8.19, for example) and every admitted line can provide what the package uses | Not a finding |
 | Manifest | `format_version` >= `"3.6.4"` / Kibana `^9.6.0` / agent `^9.4.0` on a package that declares `provider_permissions` (Federated Identity) | Not a finding -- required floors, not an unjustified bump |
 | Manifest | Data stream duplicates root manifest fields | MEDIUM |
-| Manifest | `owner.github` of the root manifest, with `@` in front, is not among the package's owners in `.github/CODEOWNERS`: the owners of the nearest folder at or above the package that has a line of its own, the last such line winning (host observation `owner_codeowners`) | HIGH -- the repository's CODEOWNERS check (`dev/codeowners/codeowners.go`) fails. Say which of the two files to change |
-| Changelog | The newest version in `changelog.yml` is not the `version` of the root `manifest.yml` (host observation `changelog_version_mismatch`) | HIGH -- the package is built under the manifest's version, so the new entry is released under no version, or a version is released without its entry. Check after a merge from the base branch, which is how the two usually part |
 | Manifest | Stream marked deprecated (title/description or `deprecated:` field) but left enabled by default — missing `enabled: false` (see `../../repo-conventions.md`, "Deprecating data streams and inputs") | MEDIUM |
 
 ## Rules with new-vs-existing severity adjustment
@@ -33,8 +31,8 @@ Use these new/existing package adjustments for version-related findings.
 
 | Rule | New package | Existing package |
 |------|-----------|-----------------|
-| `format_version` | A version that has the features the package uses, and not above what every Kibana line the constraint admits can read (table below). `"3.6.5"` with a floor of 9.4 or later is what a new package is created with; `"3.4.2"` with a floor that admits 8.19 is as valid. Neither pair is a finding, and do not suggest changing one into the other. HIGH when an admitted line cannot read it, or when a feature the package uses needs a higher version. Never a `-next` version. | Any version supporting all features used is acceptable. Only HIGH if features require a higher version than declared. |
-| `conditions.kibana.version` | No fixed floor. A floor is not a finding because it is low, and `"^9.4.0"` is not a finding because a lower floor would do. HIGH when a Kibana line the constraint admits cannot provide something the package uses: its `format_version` (table below), an agent feature (CEL functions and config options: `../../version-check-procedure.md`), or a Kibana feature (Federated Identity needs `"^9.6.0"` plus `conditions.agent.version: "^9.4.0"`; dashboard settings: `../dashboard/rubric.md`) | Verify constraint supports all agent features used (CEL functions, config options). Only HIGH if features require a higher version. |
+| `format_version` | Must be `"3.6.5"` -- HIGH if lower. Higher only when a feature the package uses needs it and every Kibana line the constraint admits can read that spec (table below). Never a `-next` version. | Any version supporting all features used is acceptable. Only HIGH if features require a higher version than declared. |
+| `conditions.kibana.version` | Must be `"^9.4.0"` -- HIGH if the constraint admits any Kibana version below 9.4 ("new integrations must require Kibana 9.4 or later"). This is the team's rule for new packages, not a limit of Fleet or the registry. A higher floor is fine when a feature needs it, e.g. `"^9.6.0"` plus `conditions.agent.version: "^9.4.0"` for Federated Identity | No fixed floor: a floor is not a finding because it is low. HIGH when a Kibana line the constraint admits cannot provide something the package uses: its `format_version` (table below), an agent feature (CEL functions and config options: `../../version-check-procedure.md`), or a Kibana feature (Federated Identity needs `"^9.6.0"` plus `conditions.agent.version: "^9.4.0"`; dashboard settings: `../dashboard/rubric.md`). |
 
 ### The Kibana floor and the package spec
 
@@ -94,13 +92,14 @@ Two exceptions:
 
 - **The type contradicts the version bump.** The bump rules are patch for bug
   fixes, minor for new content, major for breaking changes
-  (`package-spec/SKILL.md`, "Version bump rules"). An `enhancement` entry in a
-  patch bump, a minor bump whose entries are all `bugfix`, or a
-  `breaking-change` entry without a major bump in a package at 1.0.0 or later
-  is LOW: one of the two is wrong, and the diff says which. A host may supply
-  this as a `changelog_type_bump` observation in `context/diagnostics.json`.
-  A major bump with no `breaking-change` entry is not a finding (a package
-  goes to 1.0.0 with an `enhancement`), and neither is a pre-release version.
+  (`package-spec/SKILL.md`, "Version bump rules"). A minor bump whose entries
+  are all `bugfix`, or a `breaking-change` entry without a major bump in a
+  package at 1.0.0 or later, is LOW: one of the two is wrong, and the diff
+  says which. A host may supply this as a `changelog_type_bump` observation
+  in `context/diagnostics.json`. An `enhancement` entry in a patch bump is
+  common in released packages and is not a finding. A major bump with no
+  `breaking-change` entry is not a finding either (a package goes to 1.0.0
+  with an `enhancement`), and neither is a pre-release version.
 - **`deployment_modes.agentless.organization`, `division` and `team` are not
   internal metadata.** Fleet reads them from the installed package to tag an
   agentless deployment
