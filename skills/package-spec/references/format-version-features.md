@@ -16,9 +16,9 @@ Curated table of features by `format_version`, sourced from the [elastic/package
 | Secret variables (`secret: true`) | 3.0.0 | Variables masked in Fleet UI |
 | `elasticsearch.source_mode` | 3.0.3 | Synthetic source, TSDB mode |
 
-### New packages: 3.4.2, or 3.6.5 with a 9.4 floor
+### New packages: 3.6.5 with a 9.4 floor
 
-A new package takes the lowest version that has the features it uses. `3.4.2` is the usual choice, with `conditions.kibana.version: "^8.19.0 || ^9.4.0"`: Kibana 8.19 reads specs up to 3.4. A package that needs a feature from the table below takes `3.6.5` and a floor of `^9.4.0`, the first line that reads spec 3.6; the 3.6.0 pipeline validators then apply (see `../SKILL.md`).
+This is the standard `format_version` for new integrations, with `conditions.kibana.version: "^9.4.0"`, the first Kibana line that reads spec 3.6. All features up to 3.6.5 are available, and the 3.6.0 pipeline validators apply. A new package that must also install on Kibana 8.19 takes `3.4.2` with `"^8.19.0 || ^9.4.0"` instead, because 8.19 reads specs up to 3.4; it then uses no feature from the table below (see `../SKILL.md`).
 
 ### Recent additions (3.5.0+)
 
@@ -82,7 +82,7 @@ Spec version 3.6.0 introduced **stricter validations** that are breaking changes
 1. **Pipeline tag validations**: every processor in an ingest pipeline must have a `tag` field. Packages at 3.6.0+ that lack tags will fail `elastic-package check`.
 2. **Pipeline on_failure validations**: the pipeline-level `on_failure` block must follow the expected structure. Missing or malformed `on_failure` blocks fail validation.
 
-New packages on `3.6.x` are subject to these validations from the start; pipelines built per the `ingest-pipelines` skill already comply, and a package on `3.4.2` should follow the same pipeline rules. Existing packages below 3.6.0 are NOT subject to them, and bumping to 3.6.0+ adds these requirements. Only bump an existing package if it needs a 3.6.0+ feature AND the pipeline already complies with tag and on_failure rules.
+New packages (default `3.6.5`) are subject to these validations from the start; pipelines built per the `ingest-pipelines` skill already comply, and a new package on `3.4.2` should follow the same pipeline rules. Existing packages below 3.6.0 are NOT subject to them, and bumping to 3.6.0+ adds these requirements. Only bump an existing package if it needs a 3.6.0+ feature AND the pipeline already complies with tag and on_failure rules.
 
 **Federated Identity note:** enabling Cloud Connectors requires `provider_permissions` and therefore `format_version >= 3.6.4`, so the 3.6.0 validators apply. Expect a possible hygiene PR before the federation change — see **Floors and hygiene** in `input-configurations` -> `references/federated-identity-aws.md`.
 

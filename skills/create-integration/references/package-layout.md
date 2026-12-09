@@ -85,7 +85,7 @@ Notes:
 - Keep `name` stable; package identity and folder name alignment matter.
 - Integration templates generally define `inputs:` as a list.
 - Each input entry maps to one or more stream templates under data streams.
-- The example shows the pair for a package that needs a 3.6 spec feature. A new package that needs none starts from `format_version: "3.4.2"` and `conditions.kibana.version: "^8.19.0 || ^9.4.0"` (see `package-spec`): the two values must agree, because Kibana 8.19 does not read spec 3.6. If the package needs a higher floor (e.g. Federated Identity / `provider_permissions` → `conditions.kibana.version: "^9.6.0"` and `conditions.agent.version: "^9.4.0"`), follow `package-spec` and `input-configurations` -> `references/federated-identity-aws.md` instead of forcing these defaults.
+- `format_version: "3.6.5"` and `conditions.kibana.version: "^9.4.0"` are the **defaults** for new packages (see `package-spec`). They are what a new package starts from, not a rule a reviewer enforces: a new package that must also install on Kibana 8.19 takes `"3.4.2"` with `"^8.19.0 || ^9.4.0"`. The two values must agree, because Kibana 8.19 does not read spec 3.6. If the package needs a higher floor (e.g. Federated Identity / `provider_permissions` → `conditions.kibana.version: "^9.6.0"` and `conditions.agent.version: "^9.4.0"`), follow `package-spec` and `input-configurations` -> `references/federated-identity-aws.md` instead of forcing these defaults.
 
 ### Data stream `manifest.yml` pattern
 
@@ -233,7 +233,7 @@ policy_templates:
         type: <var_type>
 ```
 
-Same starting `format_version` / Kibana floor as integration packages (`3.4.2` with `^8.19.0 || ^9.4.0`, or `3.6.5` with `^9.4.0` as shown). Raise only when a feature the **input package** actually uses requires it (see `package-spec`). Federated Identity / Cloud Connectors is an integration-package procedure (`input-configurations` -> `references/federated-identity-aws.md`), not an input-package pattern.
+Same default `format_version` / Kibana floor as integration packages (`3.6.5` and `^9.4.0`; `3.4.2` with `^8.19.0 || ^9.4.0` when the package must also install on Kibana 8.19). Raise only when a feature the **input package** actually uses requires it (see `package-spec`). Federated Identity / Cloud Connectors is an integration-package procedure (`input-configurations` -> `references/federated-identity-aws.md`), not an input-package pattern.
 
 ### `agent/input/*.yml.hbs`
 
