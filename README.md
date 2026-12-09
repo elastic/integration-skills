@@ -216,6 +216,7 @@ In addition to the top-level skills, you can invoke any domain skill directly wh
 | `/dashboard-guidelines` | Kibana dashboard authoring standards |
 | `/dashboard-review` | Kibana dashboard review procedures |
 | `/anonymize-logs` | Test data anonymization conventions |
+| `/generate-documentation` | Generate or modify the package README from the standard template, validated by a bundled static checker and a rule-by-rule review |
 
 ## Reporting bugs
 

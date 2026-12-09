@@ -22,7 +22,8 @@ Every subagent task prompt must:
 | `integration-testing/references/builder-setup-subagent-guidance.md` | Each non-CEL data stream (tcp, udp, http_endpoint, logfile, filestream, kafka, gcp-pubsub) | Docker Compose service, sample logs, agent stream template, system test config, manifest var cleanup. |
 | `ingest-pipelines/references/builder-subagent-guidance.md` | Each data stream's pipeline | Ingest pipeline, field definitions, pipeline test fixtures, ECS categorization. |
 | `integration-testing/references/builder-system-test-subagent-guidance.md` | After pipeline work, for each testable data stream (CEL, tcp, udp, http_endpoint, logfile, filestream, kafka, gcp-pubsub) | Runs `elastic-package build` + `elastic-package test system --data-streams <stream> --generate`, reads failure logs, reports pass/fail and whether `sample_event.json` was produced. |
-| `review-integration/references/reviewer-subagent-guidance.md` | After all streams are built | Read-only quality review: classifies files by domain via the `review-integration` skill, runs check/lint/format validation, inspects manifest/fields/pipeline/CEL/docs/changelog, returns severity-ranked domain-tagged findings. |
+| `generate-documentation/SKILL.md` (the skill itself is the manual; it has no separate guidance file) | After all streams are built, before validation | Package README at `_dev/build/docs/README.md`: writes every template section from the package files and the research brief, validates it with the bundled script and a review against `references/validation.md`, reports remaining placeholders and open questions. |
+| `review-integration/references/reviewer-subagent-guidance.md` | After all streams are built and documented | Read-only quality review: classifies files by domain via the `review-integration` skill, runs check/lint/format validation, inspects manifest/fields/pipeline/CEL/docs/changelog, returns severity-ranked domain-tagged findings. |
 
 ## Phase 0: Verify prerequisites
 
@@ -181,7 +182,34 @@ Wait for this subagent to finish before moving to the next data stream or phase.
 
 Move to the next data stream and repeat Steps 1–3.
 
-## Phase 5: Validate
+## Phase 5: Generate documentation
+
+After all data streams are complete, write the package README. This runs after Phase 4 on purpose: the documentation is built from the final manifests, field definitions, and `sample_event.json` files.
+
+Dispatch a subagent per the **Dispatch convention** above, pointing it at `generate-documentation/SKILL.md` as its operating manual. This skill has no `*-subagent-guidance.md` file; the subagent reads the SKILL.md and the references it lists.
+
+The task prompt must include (in addition to the read-the-manual directive):
+
+1. Absolute package path.
+2. Mode: `rewrite`. The scaffolded `_dev/build/docs/README.md` holds only placeholders and is replaced in full.
+3. **Path to the research brief** (`research_results/<product_slug>/research-brief.md`, or the brief the user `@`-mentioned), if there is one. It is the vendor knowledge source for a new integration. Pass the **path only** — do not embed its content.
+4. If there is no research brief: any vendor documentation URLs, setup notes, or requirements the user supplied in Phase 1, pasted inline. Without a brief or these, vendor-specific sections will hold `INFORMATION NOT AVAILABLE` placeholders.
+5. What was built: data streams and input types, and any stream whose system test was skipped (so a missing `sample_event.json` is expected, not an error).
+6. Ask for a concise report: the validator summary line, script and review findings left open, open questions, and the number and location of `INFORMATION NOT AVAILABLE` placeholders. The subagent cannot ask the user, so relay its open questions to the user yourself.
+
+The subagent will: read the package once, write all seven README sections from the template, run `validate_readme.py` until no critical or major findings remain, and then review the document against `references/validation.md` until no critical or major review findings remain.
+
+**The documentation subagent does NOT**: run `elastic-package build`, research the vendor, or change any file other than `_dev/build/docs/README.md`.
+
+After it completes, render the README yourself so `docs/README.md` matches the template before validation:
+
+```bash
+elastic-package build
+```
+
+Carry any remaining placeholders into the Phase 9 report as TODO items. Do not fill them with invented content.
+
+## Phase 6: Validate
 
 After all data streams are complete, run the full check sequence yourself:
 
@@ -193,7 +221,7 @@ elastic-package check
 
 Fix any minor issues (manifest typos, formatting, changelog). For significant pipeline or CEL errors, re-delegate to the appropriate subagent.
 
-## Phase 6: Review
+## Phase 7: Review
 
 Dispatch a subagent per the **Dispatch convention** above, pointing it at `review-integration/references/reviewer-subagent-guidance.md` as its operating manual, to run the review.
 
@@ -207,9 +235,10 @@ The task prompt must include (in addition to the read-the-manual directive):
 
 The reviewer returns a severity-ranked list of issues with domain tags, formatted per `review-integration/references/review-output-template.md`.
 
-## Phase 7: Fix from review
+## Phase 8: Fix from review
 
-- **Minor issues** (manifest fields, changelog, documentation, field file typos): fix directly.
+- **Minor issues** (manifest fields, changelog, documentation wording, field file typos): fix directly.
+- **Documentation issues beyond wording** (missing or wrong sections, setup steps, structure): re-dispatch a subagent (per the **Dispatch convention**) pointing it at `generate-documentation/SKILL.md` in `modify` mode with the specific findings, then run `elastic-package build`.
 - **Pipeline issues**: re-dispatch a subagent (per the **Dispatch convention**) pointing it at `ingest-pipelines/references/builder-subagent-guidance.md` with the specific issues to fix.
 - **CEL issues**:
   - **Formatting-only** (indentation, style): run `celfmt -s` yourself:
@@ -221,12 +250,13 @@ The reviewer returns a severity-ranked list of issues with domain tags, formatte
 
 After fixes, run `elastic-package check` again.
 
-## Phase 8: Report
+## Phase 9: Report
 
 Report back with:
 - Files created (with paths)
 - Input type and pipeline/CEL architecture chosen
 - Decisions made and rationale
+- Documentation status (validator result, any `INFORMATION NOT AVAILABLE` placeholders left in the README and where)
 - Review results (pass/fail, any remaining items)
 - TODO items that need user input
 - Next steps
@@ -262,6 +292,7 @@ Ensure subagents receive this instruction: all fixture data, mock API responses,
 - Do not create `*-expected.json` manually. Only generated by `elastic-package test pipeline --generate`.
 - Do not create `LICENSE.txt` in the package directory — it is injected automatically by `elastic-package build`.
 - Do not uncomment `{{ event "stream" }}` in the doc template until `sample_event.json` exists.
+- **Do not write the package README in the orchestrator thread** — delegate per the **Dispatch convention** pointing the subagent at `generate-documentation/SKILL.md` (Phase 5). Do not load the `generate-documentation` references into your own context.
 - For CEL inputs, strip unused scaffold vars rather than leaving the verbose generic scaffold.
 - **Never include `data_stream.dataset` in `cel.yml.hbs` or as a manifest var for integration packages** (`type: integration`). The framework routes documents automatically. Only input-type packages (`type: input`) use this field. Setting it in an integration package overrides routing and causes "0 hits" in system tests.
 - Set version to `0.1.0` for new integrations.
