@@ -164,7 +164,7 @@ Related bump conventions from elastic/integrations practice (see `review-integra
 
 ### Changelog `type` calibration (for reviewers)
 
-Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding. The exception is a type that contradicts the version bump under the rules above (an `enhancement` in a patch bump, a minor bump with only `bugfix` entries): one of the two is wrong, and a reviewer may say so at LOW.
+Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding. The exception is a type that contradicts the version bump under the rules above (a minor bump with only `bugfix` entries, a `breaking-change` entry without a major bump at 1.0.0 or later): one of the two is wrong, and a reviewer may say so at LOW. An `enhancement` in a patch bump is common in released packages and is not a finding.
 
 ## Adding changelog entries
 
