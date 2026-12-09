@@ -71,6 +71,17 @@ first line that reads the spec.
 For ECS build pins and pipeline version agreement, read
 [the fields rubric](../fields/rubric.md#version-related-rules).
 
+## Documentation
+
+Read setup text as a user who follows it step by step. A step that cannot
+work as written is a finding, whatever else the README says.
+
+| Finding | Severity |
+|---------|----------|
+| Setup text that tells the user to send OTLP data to Elastic's managed OTLP endpoint and sets the endpoint without the credential. The endpoint needs both `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS="Authorization=ApiKey <key>"` (in a collector's exporter, the `Authorization: "ApiKey <key>"` header); with the endpoint alone every export is refused as unauthenticated. Check each signal the text enables: logs, metrics and traces use the same header | MEDIUM |
+
+Source: [Managed OTLP endpoint](https://github.com/elastic/docs-content/blob/main/reference/managed-inputs/managed-otlp-endpoint.md).
+
 ## Release context
 
 Internal metadata-only changes, such as `owner.github` or CODEOWNERS entries, do

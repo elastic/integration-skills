@@ -52,6 +52,8 @@ CEL-specific rows apply only when a CEL input is in scope.
 The following exceptions apply to CEL inputs.
 
 - `max_executions` in CEL — defaults to 1000 if not specified. Do not flag its absence.
+  A budget that a full walk of the collection exceeds is a finding of its own
+  (CEL-41 in the CEL checklist): it is about the number, not about the missing key.
 - CEL error shape: single-object `{"events": {"error": {...}}}` is intentional —
   it signals retry/halt semantics. The input drops only the cursor that this
   evaluation returned and keeps the last good cursor, so the next evaluation

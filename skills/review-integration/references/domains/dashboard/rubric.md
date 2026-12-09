@@ -34,6 +34,7 @@ aggregation and the formatter together:
 | A duration or size formatter whose unit is not the unit of the field. Read the unit from the field's name and mapping; milliseconds, microseconds and nanoseconds all occur | MEDIUM |
 | Panels on one dashboard that show the same measure and compute it differently | MEDIUM |
 | A drilldown or link that assumes one space or namespace when the panel can show rows from several | MEDIUM |
+| An ES\|QL control that allows multiple selections (`single_select: false` in the saved object) whose variable a panel query uses with `IN (?var)` or `==`. A multi-selection control needs `MV_CONTAINS(field, ?var)`, which matches when the field holds all selected values, or `MV_INTERSECTS(field, ?var)` from Kibana 9.4, which matches any of them; on a single-valued field two selections match nothing with `MV_CONTAINS`, so `MV_INTERSECTS` is the one that does what the control shows. With another form the panels stop filtering as the control shows once a second value is selected. Read every query that uses the variable | HIGH |
 | A label, a title or README text that states a boundary the query does not use (a strict comparison in the text, an inclusive one in the query) | LOW |
 | A multi-series chart with its legend hidden, so the series cannot be told apart | LOW |
 | Two panels on one dashboard with the same title | LOW |
@@ -41,4 +42,7 @@ aggregation and the formatter together:
 
 Source: the dashboard findings that maintainers accepted on merged pull
 requests of elastic/integrations between July and October 2026. None of them
-is reachable from a structure check.
+is reachable from a structure check. The row on multi-selection controls is
+from Kibana's documentation of ES|QL variable controls
+([multi-value controls](https://github.com/elastic/docs-content/blob/main/explore-analyze/_snippets/multi-value-esql-controls.md)),
+where multiple selection is a preview from 9.3.
