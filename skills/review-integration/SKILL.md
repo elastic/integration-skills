@@ -145,6 +145,7 @@ These references live in this skill's `references/` directory and provide review
 | Cloud security / CDR integration | `ecs-field-mappings/references/cdr-field-requirements.md` + `ingest-pipelines/references/cdr-pipeline-requirements.md` + `references/cdr-transform-requirements.md` |
 | Threat intelligence (`ti_*`) package with indicator data streams or transforms in scope | `references/ti-transform-requirements.md` |
 | Entity / entity-inventory data stream | `entity-mappings/references/entity-field-catalog.md` + `entity-mappings/references/entity-pipeline-patterns.md` |
+| GenAI data stream (`gen_ai.*` fields, LLM / agent / AI assistant telemetry) | `genai-mappings/references/genai-review-checklist.md`, then the references it names: `genai-mappings/references/genai-field-catalog.md` + `genai-mappings/references/genai-pipeline-patterns.md` + `genai-mappings/references/genai-detection-conventions.md` |
 
 **CDR detection:** Check the root `manifest.yml` categories. If `cloudsecurity_cdr` is listed, the integration is CDR and all three CDR references must be loaded. Do NOT apply CDR rules to EDR/XDR integrations (crowdstrike, sentinel_one, trend_micro) unless they explicitly have `cloudsecurity_cdr` in their categories.
 
@@ -157,6 +158,8 @@ These references live in this skill's `references/` directory and provide review
 4. **Heuristic:** stream name is one of the entity-vocabulary names (users, members, devices, hosts, assets, accounts, identities, apps, groups, service_accounts, roles, resources) AND no `event.action` or `event.outcome` is set AND handwritten input fixtures show no per-record event timestamp distinct from collection time. If this is unclear from permitted source or a supplied digest, leave this heuristic unconfirmed; do not inspect generated outputs to resolve it.
 5. **Negative gate (overrides 3 and 4):** root `manifest.yml` categories include `cloudsecurity_cdr` AND the stream sets `result.evaluation` or `vulnerability.*` — this is CDR state, not entity asset. Load CDR references only.
 If any stream fires checks 1–4 (and the negative gate does not override), load both entity references for that stream.
+
+**GenAI data stream detection:** When the package's product could be an LLM provider, AI gateway, agent platform or AI assistant, or any pipeline or `fields/*.yml` mentions `gen_ai.*`, read `genai-mappings/references/genai-review-checklist.md` and apply its detection rule to each data stream in scope. For each stream that fires, run that checklist and read the GenAI references it names. Do not flag missing `gen_ai.*` fields on streams the classification marks out of scope.
 
 **Federated Identity detection:** Load `input-configurations/references/federated-identity-aws.md` when any of:
 1. Root `manifest.yml` has a `var_groups` option named `identity_federation`.
@@ -308,6 +311,10 @@ load the compatibility indexes in addition to those same references.
 | `checklists/httpjson-review-checklist.md` | HTTPJSON in scope | Severity-tagged HTTPJSON review checklist |
 | `entity-mappings/references/entity-field-catalog.md` | Entity data stream in scope (see entity detection rule) | ECS availability matrix, Must Have / Should Have field tables, disambiguation guide, field definition examples, entity field review checklist |
 | `entity-mappings/references/entity-pipeline-patterns.md` | Entity data stream in scope (see entity detection rule) | Categorization processors, `entity.id` mirroring, boolean coercion, relationship object patterns, anti-patterns, entity pipeline review checklist |
+| `genai-mappings/references/genai-review-checklist.md` | Package could be GenAI (see GenAI detection) | GenAI detection rule, severity-tagged GenAI review checklist, which GenAI references to read |
+| `genai-mappings/references/genai-field-catalog.md` | GenAI data stream in scope (see GenAI detection rule) | ECS availability matrix, every `gen_ai.*` field with type and restrictions, OTel well-known values, message shapes, field definition rules (`nested` and `flattened` traps), anti-patterns |
+| `genai-mappings/references/genai-pipeline-patterns.md` | GenAI data stream in scope (see GenAI detection rule) | Provider and operation lookups, token totals, body decoding, message normalization, tool calls, identity, flattened safety, fixture checklist |
+| `genai-mappings/references/genai-detection-conventions.md` | GenAI data stream in scope (see GenAI detection rule) | Provider and operation values per source, tool-call representation and results, identity, tool definition types, categorization, release sequence for breaking changes |
 | `checklists/entity-analytics-review-checklist.md` | entity-analytics in scope | Severity-tagged entity-analytics package review checklist |
 
 ### Shared domain references
