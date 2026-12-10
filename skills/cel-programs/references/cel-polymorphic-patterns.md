@@ -17,15 +17,15 @@ Many capabilities in CEL input programs can be implemented at multiple abstracti
 
 ## HTTP headers
 
-Static headers can be declared in config via `resource.headers` (available from v8.18.1). Dynamic or conditional headers must still be set in CEL using `.with({"Header": ...})`.
+Static headers can be declared in config via `resource.headers` (available from v8.19.0 and v9.0.1). Dynamic or conditional headers must still be set in CEL using `.with({"Header": ...})`.
 
 | Situation | Approach |
 |---|---|
 | Header value is constant across all requests | `resource.headers` config |
 | Header value depends on state, cursor, or response data | CEL `.with({"Header": ...})` |
-| Integration must run on versions before v8.18.1 | CEL `.with({"Header": ...})` |
+| Integration must run on versions before v8.19.0, or on 9.0.0 | CEL `.with({"Header": ...})` |
 
-Most existing integrations predate `resource.headers` and set everything in CEL. New integrations targeting v8.18.1+ should put static headers in config.
+Most existing integrations predate `resource.headers` and set everything in CEL. New integrations targeting v8.19.0 or v9.0.1 and later should put static headers in config.
 
 ## Rate limiting
 
@@ -90,7 +90,7 @@ Before `secret_state`, secrets stored in `state` require explicit `redact` confi
 | Feature | Description | Minimum version |
 |---|---|---|
 | `debug(tag, value)` | Logs `tag: value` to the debug log and returns `value` unchanged. Can be inserted anywhere in an expression chain | v8.11.0 (mito v1.6.0) |
-| `resource.tracer` | Enables HTTP request/response tracing in config | v8.6.0 |
+| `resource.tracer` | Enables HTTP request/response tracing in config. The block exists from v8.6.0, but the `*` filename placeholder is mishandled in [v8.6.0, v8.8.0): it is not replaced with the input's id | v8.8.0 |
 | `tracer.enabled` | Toggle to control whether the tracer is active | v8.15.0 |
 | `failure_dump` | Dumps full program state on failure for post-mortem analysis | v8.18.0 / v9.0.0 |
 | `record_coverage` | Records which branches of the CEL program were evaluated | v8.18.0 / v9.0.0 |
