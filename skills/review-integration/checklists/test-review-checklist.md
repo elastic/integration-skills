@@ -19,7 +19,9 @@ behind a finding.
 ### Pipeline tests (`_dev/test/pipeline/`)
 
 - [ ] TEST-1 Each branch the change adds or alters (a router condition, a sub-pipeline, a branch inside a Painless script, a conditional processor) has an input event that reaches it -- **MEDIUM**
+  - Not a branch that ends in a pipeline error (the `on_failure` handler, a `fail` processor): `elastic-package` fails a pipeline test whose output has `error.message`, so no fixture can reach it and pass. Do not ask for one. See "What each kind of test can check" in `../references/domains/conflicts-core.md`
 - [ ] TEST-2 The input events include the shapes the source sends for the changed fields: absent, null, empty, and the other type where the pipeline guards for one -- **MEDIUM**
+  - These are shapes that the pipeline handles without an error. A shape that makes a processor fail is a failure path: see TEST-1
 - [ ] TEST-3 `test-common-config.yml` exists and has `fields.tags: [preserve_original_event]` -- **HIGH** if missing
 - [ ] TEST-4 A `numeric_keyword_fields` or `dynamic_fields` entry is there because the source sends that shape, not to make a test pass. A number under a `keyword` mapping is usually better converted in the pipeline -- **LOW**
 - [ ] TEST-5 Input events are synthetic (`../references/review-calibration.md`, "Data anonymization findings") -- **CRITICAL** for real data
@@ -41,6 +43,11 @@ behind a finding.
 - [ ] TEST-15 A conditional block that the change adds to a template is rendered by some fixture -- **LOW**
 
 ### Script tests (`_dev/test/scripts/`)
+
+A script test is the one kind that can check a failure path, a configuration
+that the package must refuse, and an upgrade. When a change is about one of
+those and the data stream has script tests, the test to ask for is a script
+test, never a pipeline test.
 
 - [ ] TEST-16 Assertions name fields as they are indexed, after the pipeline, not as the input emits them -- **MEDIUM**
 - [ ] TEST-17 The mock returns a status that reaches the code under test. Programs treat some non-200 codes as ordinary results, and such a code never reaches error handling -- **MEDIUM**
