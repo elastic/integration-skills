@@ -9,7 +9,8 @@ Canonical review guidance for standalone and hosted reviewers. Apply the
 | Domain | Finding | Severity |
 |--------|---------|----------|
 | Tests | No handwritten pipeline test/input fixtures | HIGH |
-| Tests | Missing test-common-config.yml | HIGH |
+| Tests | Missing test-common-config.yml (optional in package-spec), and a pipeline of the data stream reads `tags` or handles `event.original` by the `preserve_original_event` tag, so that branch is untested | MEDIUM |
+| Tests | Missing test-common-config.yml, and no pipeline of the data stream depends on what it sets | LOW |
 | Tests | A new data stream has no system test (`_dev/test/system/`), and nothing in the package says why its input cannot run in CI | MEDIUM |
 | Tests | The change adds or alters pagination or cursor logic, and no mock serves more than one page, a last page, and a rule for each page that matches the continuation value the program must send | MEDIUM |
 | Tests | The change fixes how a template renders a variable, and no policy test renders the value that used to break | MEDIUM |

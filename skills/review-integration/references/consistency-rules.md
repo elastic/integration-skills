@@ -69,7 +69,7 @@ Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 
 - Review handwritten pipeline inputs and test configurations for scenario coverage: if a router sends to sub-pipelines, check that relevant branches have test input.
 - Input fixtures follow naming: `test-<package>-<datastream>-<type>-sample.log` (or `.json`).
-- `test-common-config.yml` must include `fields.tags: [preserve_original_event]`.
+- `test-common-config.yml` should include `fields.tags: [preserve_original_event]`. The file is optional in package-spec: its absence is MEDIUM when a pipeline of the data stream reads `tags` (for example to keep or remove `event.original` by that tag), since no pipeline test reaches that branch, and LOW when no pipeline depends on it.
 - `source.geo.*` fields should NOT be in `dynamic_fields`. For new packages, fix the field declarations instead. For existing packages where that is not in scope, `source.geo` in `dynamic_fields` may be an acceptable workaround -- note as technical debt.
 - Do not read or compare generated expected outputs. Snapshot freshness, generation, and pipeline-output mismatches belong to `elastic-package` in CI, not review findings. The only exception is the policy test key-presence check described under "Manifest to template consistency".
 

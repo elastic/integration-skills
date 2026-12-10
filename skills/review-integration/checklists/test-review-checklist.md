@@ -22,7 +22,7 @@ behind a finding.
   - Not a branch that ends in a pipeline error (the `on_failure` handler, a `fail` processor): `elastic-package` fails a pipeline test whose output has `error.message`, so no fixture can reach it and pass. Do not ask for one. See "What each kind of test can check" in `../references/domains/conflicts-core.md`
 - [ ] TEST-2 The input events include the shapes the source sends for the changed fields: absent, null, empty, and the other type where the pipeline guards for one -- **MEDIUM**
   - These are shapes that the pipeline handles without an error. A shape that makes a processor fail is a failure path: see TEST-1
-- [ ] TEST-3 `test-common-config.yml` exists and has `fields.tags: [preserve_original_event]` -- **HIGH** if missing
+- [ ] TEST-3 `test-common-config.yml` exists and has `fields.tags: [preserve_original_event]`. The file is optional in package-spec; it matters when a pipeline of the data stream reads `tags` (for example to keep or remove `event.original` by the `preserve_original_event` tag), because no pipeline test reaches that branch without it -- **MEDIUM** if such a pipeline exists and no test config sets the tag; **LOW** if no pipeline of the data stream depends on it
 - [ ] TEST-4 A `numeric_keyword_fields` or `dynamic_fields` entry is there because the source sends that shape, not to make a test pass. A number under a `keyword` mapping is usually better converted in the pipeline -- **LOW**
 - [ ] TEST-5 Input events are synthetic (`../references/review-calibration.md`, "Data anonymization findings") -- **CRITICAL** for real data
 
