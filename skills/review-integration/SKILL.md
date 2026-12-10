@@ -36,6 +36,13 @@ type: a host that reads the map leaves it out of a review whose templates are
 all of other types, even where a profile lists it. A host that does not read
 the map uses the profiles as they are.
 
+The manifest's optional `passes` map names the files of a pass that a host
+runs beside its scopes and that has no profile of its own. A host gives such a
+pass the `common` files and the files listed here. `bughunt` is a pass that
+reads input programs, ingest pipelines, transforms and the tests written for
+them as code; it gets the script test reference, because a script test and its
+mock are code too. A host that has no such pass ignores the map.
+
 **When a host has assigned the review** (it gives you the changed files, your
 tools and the output format), this file is a map, not a procedure:
 

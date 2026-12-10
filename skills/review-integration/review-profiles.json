@@ -42,6 +42,7 @@
       "integration-testing/SKILL.md",
       "integration-testing/references/pipeline-testing.md",
       "integration-testing/references/system-testing.md",
+      "integration-testing/references/script-testing.md",
       "review-integration/checklists/test-review-checklist.md",
       "review-integration/references/domains/tests/rubric.md"
     ],
@@ -282,5 +283,10 @@
         ]
       }
     }
+  },
+  "passes": {
+    "bughunt": [
+      "integration-testing/references/script-testing.md"
+    ]
   }
 }
