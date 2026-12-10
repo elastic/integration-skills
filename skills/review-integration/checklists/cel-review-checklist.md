@@ -60,7 +60,7 @@ behind a finding.
 
 ## Code quality
 
-- [ ] CEL-32 `.as()` nesting depth does not exceed 5 levels from `state.with()` inward. HTTP core should be 2 levels: `do_request().as(resp, decode_json().as(body, {...}))` inside `state.with()` -- **HIGH** if exceeds 5
+- [ ] CEL-32 `.as()` nesting depth does not exceed 5 levels from `state.with()` inward. HTTP core should be 2 levels: `do_request().as(resp, decode_json().as(body, {...}))` inside `state.with()`. Depth has no run-time effect; it is a maintainability point -- **MEDIUM** if 8 or more, or if the nesting hides duplicated branches; **LOW** for 6-7
 - [ ] CEL-33 Cursor defaults and window/time-range bounds extracted as pre-bindings BEFORE `state.with()`, not stacked inside the HTTP chain -- **MEDIUM** if pre-bindings inside HTTP chain
 - [ ] CEL-34 Single-use values (e.g., `int(state.batch_size)` used once) are inlined at the call site, not wrapped in their own `.as()` binding -- **LOW**
 
