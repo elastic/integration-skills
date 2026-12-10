@@ -48,7 +48,7 @@ behind a finding.
 ### ECS categorization
 
 - [ ] PIPE-22 `event.kind`, `event.category`, `event.type`, `event.outcome` use only allowed ECS values -- **HIGH** if invalid values
-- [ ] PIPE-23 `event.category` and `event.type` are arrays: must use `append` processor, not `set` -- **HIGH** if using set
+- [ ] PIPE-23 `event.category` and `event.type` are arrays: written by `append`, or by a `set` whose `value` is a YAML list (a common and correct form) -- **HIGH** if a `set` writes a scalar value (a string where ECS wants an array) or overwrites a value that an earlier processor or pipeline wrote (a category is lost); **LOW** at most (consistency) for a `set` with a list value on a field that nothing earlier writes
 - [ ] PIPE-24 Categorization values are semantically appropriate for the data (not just valid but correct) -- **MEDIUM**
 
 ### Opening processors for API inputs
