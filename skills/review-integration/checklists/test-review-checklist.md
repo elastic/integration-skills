@@ -30,6 +30,7 @@ behind a finding.
 
 - [ ] TEST-6 A new data stream has a system test, or the package says why its input cannot run in CI (a cloud storage input with no emulator, for example) -- **MEDIUM**
 - [ ] TEST-7 The test configuration selects the changed input and sets the variables the changed template reads. A variable whose default leaves the new path unused is set in at least one configuration -- **MEDIUM**
+  - With elastic-package v0.121.0 or later, a value under `data_stream.vars` is also applied to an input-level or package-level variable of the same name (a value under top-level `vars` wins). Such a placement is not a defect, and no finding says the variable is unset. Top-level `vars` is still the documented place: a **LOW** layout note at most
 - [ ] TEST-8 The mock matches a request on what the program must send: path, method, query, body, and the continuation value of each page. A rule that answers any request cannot fail when the program stops sending the right one -- **MEDIUM**
 - [ ] TEST-9 For pagination or a cursor: more than one page, a last page that ends the walk, and an `assert.hit_count` that only the whole walk reaches -- **MEDIUM**
 - [ ] TEST-10 A mock that starts again from its first response is paired with deduplication in the stream or a count that ends the test first. Otherwise a slow run receives the same events twice and the count is not stable -- **MEDIUM**
