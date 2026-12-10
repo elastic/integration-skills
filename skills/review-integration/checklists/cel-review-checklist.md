@@ -9,7 +9,7 @@ behind a finding.
 ## Structure
 
 - [ ] CEL-1 `interval: {{interval}}` uses Handlebars variable, not hardcoded -- **HIGH** if hardcoded
-- [ ] CEL-2 Request tracer path matches input type: `../../logs/cel/http-request-trace-*.ndjson`. Two formats: conditional `{{#if enable_request_tracer}}` (works wherever `resource.tracer` exists, v8.9.0+) or block `resource.tracer:` with `enabled:` field (the `enabled` field itself requires v8.15.0+; see `config-options-by-version.md`). Tracer should be at data stream level, not input level -- **MEDIUM** if wrong path or wrong level
+- [ ] CEL-2 Request tracer path matches input type: `../../logs/cel/http-request-trace-*.ndjson`. Two formats: conditional `{{#if enable_request_tracer}}` (works wherever `resource.tracer` exists, v8.6.0+) or block `resource.tracer:` with `enabled:` field (the `enabled` field itself requires v8.15.0+; see `config-options-by-version.md`). Tracer should be at data stream level, not input level -- **MEDIUM** if wrong path or wrong level
 - [ ] CEL-3 `state` initializes all fields the program reads -- **HIGH** if program reads uninitialized state
 - [ ] CEL-4 `redact.fields` lists every secret key in state. Use `redact.fields: ~` if none. Cross-check against any `secret_fields` in manifest -- **HIGH** if secrets not redacted
 - [ ] CEL-5 `secret_state` is available for encrypted credential state from v8.19.14 / v9.2.8 / v9.3.3 / v9.4.0 (beats#49207); templating Fleet `secret: true` vars into it additionally requires the string-unpack fix, v8.19.16 / v9.3.5 / v9.4.2, never on 9.2.x (beats#50508). Preferred for NEW packages whose stack floor meets the relevant version. Existing redact-based packages are NOT findings -- **LOW** suggestion only when a new package's stack floor allows it
@@ -47,9 +47,9 @@ behind a finding.
 
 ## Authentication transport
 
-- [ ] CEL-25 Config-level auth (`auth.oauth2`, `auth.digest`, `auth.aws`, `auth.file`, `auth.custom`) applies to direct HTTP calls (`get()`, `post()`) AND `do_request()` calls
+- [ ] CEL-25 Config-level auth (`auth.oauth2`, `auth.digest`, `auth.aws`, `auth.file`) applies to direct HTTP calls (`get()`, `post()`) AND `do_request()` calls
 - [ ] CEL-26 If using `do_request()` with `auth.basic` or `auth.token` config: these are NOT applied to `do_request()` calls (only to direct calls). Must set auth headers manually in the request map for `do_request()` -- **HIGH** if relying on config auth that is not applied
-- [ ] CEL-27 For new integrations targeting v8.19.0+: prefer `auth.custom` for static Bearer/Token auth over manual header construction -- **LOW** informational
+- [ ] CEL-27 For new integrations whose stack floor is v8.19.0+ or v9.1.0+ (no 9.0.x release has the setting): prefer `auth.token` for static Bearer/Token auth on direct calls over manual header construction -- **LOW** informational
 - [ ] CEL-28 If Federated Identity is in scope: `cel.yml.hbs` has `use_cloud_connectors` gated on `supports_identity_federation` per `input-configurations/references/federated-identity-aws.md` (**Stream template**). Do not leave a hand-rolled credential gate that `auth.aws` replaces -- **HIGH** when in scope
 
 ## Type safety
