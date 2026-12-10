@@ -116,7 +116,7 @@ processors:
 ### Key template fields
 
 - `resource.url` — base URL, often constructed from multiple vars (e.g., `{{url}}/api/v1/endpoint`)
-- `resource.headers` (ga 8.18.1) — static headers the same for every request (`Content-Type`, `Accept`, API version headers). Set here rather than in-program when headers never vary. Applied before auth headers.
+- `resource.headers` (from 8.19.0 and 9.0.1; in no 8.18 release) — static headers the same for every request (`Content-Type`, `Accept`, API version headers). Set here rather than in-program when headers never vary. Applied before auth headers.
 - `state:` — block where manifest vars are injected as CEL state; credentials and pagination settings go here
 - `redact.fields` — list state keys containing secrets to redact from debug logs
 - `max_executions` — override default 1000 for integrations with heavy pagination (e.g., 5000)

@@ -427,7 +427,7 @@ anatomy in the `cel-programs` skill (and the worked examples in
 - `interval: {{interval}}`, resource block (`tracer`, `proxy`, `ssl`,
   `timeout`) using standard Handlebars conditionals
 - `resource.url` constructed from template vars
-- `resource.headers` (ga 8.18.1) for any static headers identical across
+- `resource.headers` (from 8.19.0 and 9.0.1; in no 8.18 release) for any static headers identical across
   every request (`Accept`, `Content-Type`, API version headers) — prefer
   this over per-request header construction in CEL
 - `state:` block injecting credentials and pagination config from manifest
