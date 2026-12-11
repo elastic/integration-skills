@@ -29,7 +29,7 @@ Lookup table for determining when each CEL input config option was introduced. U
 | `resource.retry` | v8.6.0 | Retry configuration (`.max_attempts`, `.wait_min`, `.wait_max` — the sanctioned retry mechanism per `cel-programs`) |
 | `resource.redirect` | v8.6.0 | Redirect policy |
 | `resource.rate_limit` | v8.6.0 | Per-resource rate limit (`.limit`, `.burst` — the sanctioned rate-limit mechanism per `cel-programs`) |
-| `resource.tracer` | v8.6.0 | Request/response debug tracing (the block itself) |
+| `resource.tracer` | v8.6.0 | Request/response debug tracing (the block itself). Before v8.7.1 a `*` in `filename` is not treated correctly as a placeholder for the input's id. |
 | `resource.tracer.enabled` | v8.15.0 | The `enabled` field inside the tracer block (older stacks must use the `{{#if enable_request_tracer}}` conditional form instead) |
 | `resource.headers` | v8.19.0 / v9.0.1 — in no 8.18.x release, and not in v9.0.0 | Static request headers. The Beats documentation marks the setting `ga 8.18.1`; the input's configuration at the 8.18 tags does not have it |
 
@@ -49,6 +49,7 @@ All options above are available as of v9.4.2 (the latest floor is the Fleet `sec
 - Uses only v8.6.0 options: minimum is v8.6.0
 - Uses `resource.keep_alive`: minimum is v8.6.1
 - Uses `redact`: minimum is v8.7.0
+- Uses `resource.tracer` with `*` in its `filename`: minimum is v8.7.1 (before v8.7.1 a `*` in `filename` is not treated correctly as a placeholder for the input's id)
 - Uses `max_executions`: minimum is v8.9.0
 - Uses `auth.digest`: minimum is v8.12.0
 - Uses `resource.tracer.enabled` (the field): minimum is v8.15.0
