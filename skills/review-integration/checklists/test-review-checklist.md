@@ -40,7 +40,7 @@ behind a finding.
 ### Policy tests (`_dev/test/policy/`)
 
 - [ ] TEST-13 A change to how a template renders a variable has a policy test that sets the value in question, the value that used to render wrongly included -- **MEDIUM**
-- [ ] TEST-14 Every variable the fixture sets has a visible effect in its `.expected` file (the key-presence exception of the tests rubric). A set variable with no effect means the template reads another name -- see "Manifest to template consistency" in `../references/consistency-rules.md`
+- [ ] TEST-14 Every variable the fixture sets has a visible effect in its `.expected` file (the key-presence exception of the tests rubric). A set variable with no effect means the template reads another name (see "Manifest to template consistency" in `../references/consistency-rules.md`) -- **MEDIUM**
 - [ ] TEST-15 A conditional block that the change adds to a template is rendered by some fixture -- **LOW**
 
 ### Script tests (`_dev/test/scripts/`)
