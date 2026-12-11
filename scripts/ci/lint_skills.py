@@ -45,6 +45,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import elastic_package
@@ -72,6 +73,8 @@ OUTPUT_PATHS = {
 
 errors = []
 warnings = []
+# How much each check covered, for the line it prints in its log group.
+counts = Counter()
 
 
 def rel(path):
@@ -308,6 +311,7 @@ def check_bundled_paths(skill_dir, md, spans, skill_names):
     for line, path_text in spans:
         if not BUNDLED_PATH_RE.fullmatch(path_text) or PLACEHOLDER_CHARS & set(path_text):
             continue
+        counts["paths"] += 1
         target = path_text.split("#", 1)[0].rstrip(".,:;)")
         if target in OUTPUT_PATHS.get(rel(md), ()):
             continue
@@ -329,6 +333,7 @@ def check_links(md, number, outside):
             continue
         if PLACEHOLDER_CHARS & set(target):
             continue
+        counts["links"] += 1
         target_path = target.split("#", 1)[0].split("?", 1)[0]
         if target_path and not (md.parent / target_path).exists():
             line = number + outside.count("\n", 0, match.start(1))
@@ -337,6 +342,7 @@ def check_links(md, number, outside):
 
 def check_references(skill_dir, skill_names):
     for md in sorted(skill_dir.rglob("*.md")):
+        counts["markdown files"] += 1
         for is_code, number, lines in markdown_blocks(md):
             if not is_code:
                 spans, outside = code_spans("\n".join(lines), number)
@@ -407,6 +413,7 @@ def check_commands(skill_dir, commands):
                 words = command_words(match.group(1))
                 if not words:
                     continue
+                counts["commands"] += 1
                 command = words[0]
                 if command not in commands:
                     error(md, f"`elastic-package {command}` is not a command", number)
@@ -439,6 +446,7 @@ def check_size(skill_dirs):
             error(skill_md, message + "Move detail into references/", SKILL_MD_MAX_LINES + 1)
         fields = parse_frontmatter(skill_md, report=False) or {}
         total += len(fields.get("description", ""))
+    counts["description characters"] = total
     if total > DESCRIPTIONS_MAX:
         error(SKILLS, f"the descriptions total {total} characters; the limit is {DESCRIPTIONS_MAX}")
 
@@ -471,6 +479,7 @@ def tracked_files(*patterns):
 
 def check_json():
     for path in tracked_files("*.json"):
+        counts["json files"] += 1
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
@@ -480,6 +489,7 @@ def check_json():
 
 def check_shell():
     scripts = tracked_files("*.sh")
+    counts["shell scripts"] = len(scripts)
     for path in scripts:
         result = subprocess.run(
             ["bash", "-n", str(path)], capture_output=True, text=True, check=False
@@ -518,15 +528,17 @@ def usage():
     return 2
 
 
-def run(name, check):
+def run(name, check, covered):
     """Run a check as a Buildkite log group; return (name, new error count).
 
-    The group's errors are printed inside it, and `^^^ +++` expands the
-    group in the Buildkite log when there are any.
+    The group starts with the line covered() gives, once the check has run,
+    then the group's errors. `^^^ +++` expands the group in the Buildkite
+    log when there are any.
     """
     print(f"--- {name}")
     before = len(errors)
     check()
+    print(f"checked {covered()}")
     for message in errors[before:]:
         print(f"error: {message}")
     if len(errors) > before:
@@ -552,14 +564,39 @@ def main(argv):
         if commands:
             each_skill(check_commands, commands)()
 
+    skill_mds = sum((skill_dir / "SKILL.md").is_file() for skill_dir in skill_dirs)
     results = [
-        run("Frontmatter", each_skill(check_frontmatter)),
-        run("Marketplace", lambda: check_marketplace(skill_dirs)),
-        run("References", each_skill(check_references, skill_names)),
-        run("Commands", check_commands_all),
-        run("Size", lambda: check_size(skill_dirs)),
-        run("JSON", check_json),
-        run("Shell scripts", check_shell),
+        run("Frontmatter", each_skill(check_frontmatter), lambda: f"{skill_mds} SKILL.md files"),
+        run(
+            "Marketplace",
+            lambda: check_marketplace(skill_dirs),
+            lambda: f"{len(skill_dirs)} skills against marketplace.json",
+        ),
+        run(
+            "References",
+            each_skill(check_references, skill_names),
+            lambda: (
+                f"{counts['links']} links and {counts['paths']} bundled paths "
+                f"in {counts['markdown files']} files"
+            ),
+        ),
+        run(
+            "Commands",
+            check_commands_all,
+            lambda: (
+                f"{counts['commands']} commands against elastic-package {elastic_package.VERSION}"
+            ),
+        ),
+        run(
+            "Size",
+            lambda: check_size(skill_dirs),
+            lambda: (
+                f"{skill_mds} SKILL.md files; descriptions total "
+                f"{counts['description characters']} of {DESCRIPTIONS_MAX} characters"
+            ),
+        ),
+        run("JSON", check_json, lambda: f"{counts['json files']} JSON files"),
+        run("Shell scripts", check_shell, lambda: f"{counts['shell scripts']} shell scripts"),
     ]
 
     for message in warnings:

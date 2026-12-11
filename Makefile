@@ -24,5 +24,6 @@ lint-skills:
 	python3 scripts/ci/lint_skills.py
 
 validate-plugin:
+	@echo "--- Plugin manifest"
 	$(CLAUDE) --version
 	$(CLAUDE) plugin validate . --strict
