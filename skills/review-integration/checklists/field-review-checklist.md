@@ -7,7 +7,7 @@ behind a finding.
 ### Build configuration
 
 - [ ] FLD-1 `_dev/build/build.yml` exists when any field files are present -- **HIGH** if missing
-- [ ] FLD-2 Every field declared with `external: ecs` exists at the ECS reference the package pins (`git@v9.3.0` or later is usual for a new package; a newer pin is not a finding, and an older pin is a finding only for a field it lacks) -- **HIGH** if a declared field is undefined at the pin. For packages with entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] FLD-2 Every field declared with `external: ecs` exists at the ECS reference the package pins (`git@v9.3.0` or later is usual for a new package; a newer pin is not a finding, and an older pin is a finding only for a field it lacks) -- **HIGH** if a declared field is undefined at the pin. For packages with entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation
 - [ ] FLD-3 ECS pin consistent with `ecs.version` set in pipeline -- **HIGH** if mismatch
 
 ### base-fields.yml

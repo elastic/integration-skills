@@ -28,7 +28,7 @@ behind a finding.
 
 ### ECS version
 
-- [ ] PIPE-12 Pipeline sets `ecs.version` to the version of the `build.yml` ECS pin (`9.3.0` or later is usual; a newer version is not a finding) -- **HIGH** if the two differ. For entity data streams (`event.kind: asset`), apply the `entity_ecs_pin_minimum` floor from the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] PIPE-12 Pipeline sets `ecs.version` to the version of the `build.yml` ECS pin (`9.3.0` or later is usual; a newer version is not a finding) -- **HIGH** if the two differ. For entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation
 
 ### Processor-level checks
 
