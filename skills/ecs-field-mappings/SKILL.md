@@ -502,7 +502,7 @@ Fix the root cause. Do not work around it by:
 - **`geo.*` at document root** — unmapped; always nest under a parent entity
 - **`event.category` or `event.type` set as scalar** — ECS wants an array: use `append`, or `set` with a YAML list `value`
 - **`nested` ECS field mapped as parallel arrays** — `email.attachments`, `threat.enrichments`, and similar `nested` fields must be arrays of objects, not objects with parallel scalar arrays; see the *Nested (array-of-objects) ECS fields* section above
-- **`entity.attributes.*` / `entity.relationships.*` with `external: ecs` at `git@v9.3.0`** — these leaf fields do not exist at ECS v9.3.0 (`attributes` is a bare `object`; `entity_reference` fieldset is absent). They first appear at v9.4.0. Using `external: ecs` on them at `git@v9.3.0` causes `field is undefined` errors. Packages with entity data streams must pin `git@v9.5.0` in `_dev/build/build.yml` and match `ecs.version: 9.5.0` in the pipeline. See the `entity-mappings` skill.
+- **`entity.attributes.*` / `entity.relationships.*` with `external: ecs` at `git@v9.3.0`** — these leaf fields do not exist at ECS v9.3.0 (`attributes` is a bare `object`; `entity_reference` fieldset is absent). They first appear at v9.4.0. Using `external: ecs` on them at `git@v9.3.0` causes `field is undefined` errors. Packages with entity data streams must pin `git@v9.4.0` or higher in `_dev/build/build.yml` (`git@v9.5.0` is recommended for new packages) and set the pipeline `ecs.version` to match the pin. See the `entity-mappings` skill.
 
 ## Validation loop
 
