@@ -285,6 +285,16 @@ Replace every identifying value with a synthetic example of the same format: IP 
 
 Refer to the `anonymize-logs` skill for the full anonymization policy and placeholder conventions.
 
+**Exception: MaxMind GeoIP test addresses.** MaxMind publishes test databases (`GeoLite2-City-Test.mmdb` and siblings) whose source data maps specific synthetic ranges to locations, and Elasticsearch's own `geoip` tests use them. Addresses from these ranges are test data, not customer data, so they are fine in fixtures and are not a leak. Do not replace them with RFC 5737 addresses when the fixture is meant to exercise a `geoip` processor. Ranges to recognise, from the `GeoLite2-City-Test` source data in [MaxMind-DB](https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoLite2-City-Test.json):
+
+| Range | Location in the test data |
+|---|---|
+| `81.2.69.142/31`, `81.2.69.144/28`, `81.2.69.160/27`, `81.2.69.192/28` (`81.2.69.142`-`81.2.69.207`) | London, GB |
+| `89.160.20.112/28`, `89.160.20.128/25` (`89.160.20.112`-`89.160.20.255`) | Linköping, SE |
+| `2a02:cf40::/29` | NO (country only) |
+
+The set is larger (for example `2.125.160.216/29`, `216.160.83.56/29`, `67.43.156.0/24`); check the source data before relying on an address.
+
 ## Troubleshooting
 
 - **"field X is undefined" for ECS fields** (e.g. `field "destination.ip" is undefined`):
