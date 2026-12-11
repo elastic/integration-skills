@@ -8,10 +8,13 @@ across domains knows who judges what. **In a single-pass review you own
 every rule below** -- the owner annotations tell you which domain tag the
 finding takes, not which rules to skip.
 
-> **Sync duty:** the rule keys below mirror the integration-review-bot's
-> ownership matrix. Adding, removing, or renaming a key here requires a
-> matching change in that repository, and vice versa. The bot repository
-> carries the mirror-image note.
+A reviewer that checks another reviewer's claim uses the same rules. Each
+rule names the files to compare, and a claim made under a rule is true only
+when those files show it at the commit under review.
+
+> **Rule keys:** a host may name a rule by its key in its output, its checks
+> or its metrics (`vera-review-bot` does for the keys that have a host
+> observation). Do not rename or reuse a key; add a new one for a new rule.
 
 ## Pipeline to fields consistency
 
@@ -24,7 +27,7 @@ Rule key: `pipeline_set_fields_declared` -- owned by the pipeline reviewer.
 ## Build config to pipeline consistency
 
 - `_dev/build/build.yml` must exist when field files are present.
-- ECS reference pin in build.yml must match the `ecs.version` value set in the pipeline. For new packages the current standard is `git@v9.3.0` / `ecs.version: 9.3.0`. For existing packages, any ECS version is acceptable as long as the pipeline and build.yml are consistent with each other. Only flag HIGH if there is a mismatch between the two, not because the version is older than the current standard.
+- ECS reference pin in build.yml must match the `ecs.version` value set in the pipeline. New packages usually pin `git@v9.3.0` or later (`ecs.version: 9.3.0`); any ECS version is acceptable as long as the pipeline and build.yml are consistent with each other and every field declared with `external: ecs` exists at the pin. Only flag HIGH if there is a mismatch between the two or a declared field is undefined at the pin, not because the version is older or newer than the usual one.
 
 Rule key: `ecs_pin_judgment_residue` -- owned by the pipeline reviewer.
 
@@ -58,8 +61,7 @@ Rule key: `template_vars_judgment_residue` -- owned by the input reviewer.
 ## Root manifest to data stream manifest
 
 - Data stream `manifest.yml` must NOT set its own `format_version` or `conditions` -- these belong only in the root manifest.
-- Root manifest `format_version` should be `"3.6.5"` for new packages (this also covers Federated Identity, which needs `3.6.4` or later). For existing packages, the minimum version that supports all features used is acceptable. Flag as HIGH if the version is too low for features used or if a new package is below `3.6.5`.
-- Root manifest `conditions.kibana.version` -- for new packages should be `"^9.4.0"`, or `"^9.6.0"` with `conditions.agent.version: "^9.4.0"` when Federated Identity is in scope. Flag as HIGH if a new package's constraint admits any Kibana version below 9.4. For existing packages, verify the constraint supports all agent features the package uses (CEL functions, config options, input types). Only flag HIGH if features require a higher version than declared, not merely because the constraint is older than the current standard.
+- Root manifest `format_version` and `conditions.kibana.version` must agree with each other and with what the package uses. A new package takes `"3.6.5"` with `"^9.4.0"`; flag as HIGH a new package below either. For an existing package neither has a fixed value: `format_version` must have the features used (Federated Identity needs `3.6.4` or later), and every Kibana line the constraint admits must be able to read it and to provide the agent and Kibana features the package uses. An existing package's constraint is not a finding because it is low. The Kibana lines, the spec each reads and the severities are in the [structure rubric](domains/structure/rubric.md#the-kibana-floor-and-the-package-spec). For existing packages, raise a mismatch only when the pull request changes either value or adds the feature that needs the newer version.
 
 Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 
@@ -67,8 +69,8 @@ Rule key: `stream_manifest_root_duplication` -- owned by the structure reviewer.
 
 - Review handwritten pipeline inputs and test configurations for scenario coverage: if a router sends to sub-pipelines, check that relevant branches have test input.
 - Input fixtures follow naming: `test-<package>-<datastream>-<type>-sample.log` (or `.json`).
-- `test-common-config.yml` must include `fields.tags: [preserve_original_event]`.
-- `source.geo.*` fields should NOT be in `dynamic_fields`. For new packages, fix by ensuring `format_version` and `conditions.kibana.version` are current. For existing packages where updating those versions is not in scope, `source.geo` in `dynamic_fields` may be an acceptable workaround -- note as technical debt.
+- `test-common-config.yml` should include `fields.tags: [preserve_original_event]`. The file is optional in package-spec: its absence is MEDIUM when a pipeline of the data stream reads `tags` (for example to keep or remove `event.original` by that tag), since no pipeline test reaches that branch, and LOW when no pipeline depends on it.
+- `source.geo.*` fields should NOT be in `dynamic_fields`. For new packages, fix the field declarations instead. For existing packages where that is not in scope, `source.geo` in `dynamic_fields` may be an acceptable workaround -- note as technical debt.
 - Do not read or compare generated expected outputs. Snapshot freshness, generation, and pipeline-output mismatches belong to `elastic-package` in CI, not review findings. The only exception is the policy test key-presence check described under "Manifest to template consistency".
 
 Rule key: `fixtures_cover_pipeline_branches` -- owned by the tests reviewer.
@@ -117,6 +119,7 @@ Fleet applies retention differently per deployment type. On stateful stacks (sel
 - A data stream with `ilm_policy` but no `lifecycle.yml` (or package-level `lifecycle.yml`) is a finding: Serverless deployments have no retention at all.
 - A data stream with `lifecycle.yml` but no ILM policy is a finding unless the package is Serverless-only: stateful deployments get the default `logs` policy.
 - The ILM delete age and the lifecycle `data_retention` should express the same intent. ILM `delete.min_age` counts from rollover, so the effective stateful retention is between `min_age` and `rollover.max_age + min_age`; a 2d/3d ILM policy next to a 30d lifecycle (or the reverse) is a finding.
+- Data stream lifecycle `data_retention` is counted the same way: per backing index, from its rollover ([data stream lifecycle](https://www.elastic.co/docs/manage-data/lifecycle/data-stream#data-streams-lifecycle-how-it-works)). A document stays for the retention plus up to one rollover interval, so text that says "deleted N days after it is ingested" is inaccurate on both deployment types.
 - Every data stream that ships retention must be covered in `_dev/build/docs/README.md`: the period, the reason (usually repeated collection per interval), which mechanism applies on stateful versus Serverless, and how to override each (edit the ILM policy; `PUT _data_stream/<name>/_lifecycle` on Serverless). Compare `data_stream/*/lifecycle.yml`, `data_stream/*/manifest.yml` `ilm_policy`, and `elasticsearch/ilm/` against the README.
 - README text that describes only ILM, or only a lifecycle, or states "deleted after N days" without saying which deployment type that applies to, is incomplete.
 
@@ -129,9 +132,35 @@ Rule key: `retention_assets_and_readme` -- owned by the structure reviewer.
 
 Rule key: `cel_cursor_and_relist_bound` -- owned by the input reviewer.
 
+## Link files
+
+- A `*.link` file stands for a copy of another file of the repository. Its first line has the included file's path, relative to the link file's folder, and the SHA-256 of that file's content. `elastic-package check` fails with "linked file is not up to date" when the recorded checksum is not that of the content, and a link with no checksum is never up to date (`internal/files/linkedfiles.go` in elastic/elastic-package).
+- A link goes stale when its included file changes and the link file is not in the diff. CI fails on a stale link until it is refreshed (`elastic-package links update`), so a stale checksum is not a review finding.
+- Review a link file as the file it stands for. A change to a shared field file or template changes every data stream that links to it: look for the links that name the file, not only at the link files the change touches, and read the change against each of them. CI does not do this part.
+
+Rule key: `link_checksum` -- the checksum is enforced by CI; a host's `link_checksum` observation is context, not a finding.
+
+## Repeated keys
+
+- A YAML or JSON mapping that names one key twice is rejected by some parsers and accepted by others, which keep one value and drop the other without a word: an ingest processor with two `if` keys runs on one condition, a saved object with two `options` keys loses one set.
+- HIGH when the dropped value changes behaviour (a condition, a processor option, a setting a user relies on); MEDIUM when the two values are equal or the dropped one is cosmetic. Name both lines. Do not say which value survives unless you know the parser that reads the file.
+- Generated outputs and `.hbs` templates are outside this rule: a template is not YAML until it is rendered.
+
+Rule key: `duplicate_key` -- reviewed against source by the reviewer; a host may supply a `duplicate_key` observation as evidence.
+
 ## README to package reality
 
 - The README (`_dev/build/docs/README.md`, and the generated `docs/README.md`) must describe what the package actually ships: every data stream it lists must exist, every data stream the package defines should be documented, and the described inputs, requirements, and setup steps must match the manifests.
 - Compare the README against the root manifest, the data stream directories, the data stream manifests, and the pipelines. A README describing a data stream that was renamed or removed in the same change is a finding, as is one describing fields the pipelines no longer produce.
+- Every statement about behaviour that the documentation or a changelog entry makes must be true of the code at this commit. Check the statements a change adds, and the ones it makes untrue:
+  - how a stream collects: "a full snapshot on every interval" is false when the template keeps a cursor and asks for changes since it;
+  - a version requirement, against `conditions` in the manifest and the versions the features need;
+  - an instruction, against what it acts on: editing the package's ILM policy does nothing for a data stream that references none;
+  - what is redacted or removed, against the processors that do it;
+  - a field said to be populated, against the pipeline;
+  - troubleshooting advice, for each stream it names;
+  - new text against existing notes about the same stream.
+- A changelog entry describes its own package's diff. In a change that edits many packages with one description, read each package's entry against that package's changes: a description that is true of some is false of the others.
+- MEDIUM when a user would act on the false statement or be misled about what is collected or protected; LOW otherwise.
 
 Rule key: `readme_matches_package_reality` -- owned by the structure reviewer.

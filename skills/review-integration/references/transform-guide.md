@@ -266,7 +266,8 @@ Transform output fields live at `elasticsearch/transform/<name>/fields/fields.ym
 ## Version increment rules
 
 - Changes to `pivot`/`source`/`latest` config require a bump in `_meta.fleet_transform_version`
-- Field-only changes may not require a bump
+- A change to the destination's field definitions (a new type for a field, a field that the destination's dynamic mapping has already typed) requires a bump in `_meta.fleet_transform_version` **and** a new `dest.index` version suffix. A destination index keeps the mapping it was created with, so without a new index an existing installation never gets the new types (repo practice: elastic/integrations#20002, #22123; `ti-transform-requirements.md` has the same rule for IOC transforms) -- **HIGH** if either is missing: a bump of `_meta.fleet_transform_version` alone keeps the old destination index
+- A field-only change that adds a field no document has carried yet, to a destination with static mappings, may not require a bump
 - Breaking changes require changelog documentation
 
 ## CDR transforms
@@ -279,22 +280,27 @@ For `ti_*` packages, see `ti-transform-requirements.md` in this skill's referenc
 
 ## Review checklist
 
-- [ ] Transform type matches purpose (pivot for aggregation, latest for dedup/current-state) -- **MEDIUM** if wrong
-- [ ] `description` field present -- **LOW**
-- [ ] `sync.time.field` configured -- **HIGH** if missing. Delay is optional (ES defaults to 60s) -- **LOW** if omitted
-- [ ] `_meta.fleet_transform_version` present and incremented -- **HIGH** if missing/stale
-- [ ] Source index pattern matches expected data stream -- **HIGH** if wrong
-- [ ] Source query excludes `error.message` documents -- **MEDIUM**
-- [ ] Source query excludes cold/frozen tiers (`_tier` must_not) -- **MEDIUM**
-- [ ] Pivot `group_by` fields appropriate -- **MEDIUM**
-- [ ] Aggregation types match field semantics -- **MEDIUM**
-- [ ] Output field definitions exist with correct types -- **HIGH** if missing
-- [ ] `normalize: [array]` for array output fields -- **MEDIUM**
-- [ ] `settings.unattended: true` -- **MEDIUM** if missing generally; **HIGH** for CDR transforms (see `cdr-transform-requirements.md`)
-- [ ] `dest.aliases` configured with correct `move_on_creation` -- **HIGH** for CDR, **MEDIUM** for others
-- [ ] `_meta.run_as_kibana_system` set appropriately -- **LOW**
-- [ ] Transform manifest.yml has appropriate `destination_index_template` -- **MEDIUM**
-- [ ] No hardcoded index names bypassing data stream routing -- **HIGH**
-- [ ] CDR naming conventions followed when applicable -- **MEDIUM**
-- [ ] TI IOC transforms meet `ti-transform-requirements.md` when applicable (source label `labels.is_ioc_transform_source: "true"` is **HIGH**) -- see that file for severities
-- [ ] Changelog entry for transform changes -- **MEDIUM**
+Each item has an id (`TR-1`). Ids are stable: a new item takes the next free number wherever it is
+placed, and the number of a removed item is not used again. A host may ask for the id of the rule
+behind a finding.
+
+- [ ] TR-1 Transform type matches purpose (pivot for aggregation, latest for dedup/current-state) -- **MEDIUM** if wrong
+- [ ] TR-2 `description` field present -- **LOW**
+- [ ] TR-3 `sync.time.field` configured -- **HIGH** if missing. Delay is optional (ES defaults to 60s) -- **LOW** if omitted
+- [ ] TR-4 `_meta.fleet_transform_version` present and incremented -- **HIGH** if missing/stale
+- [ ] TR-5 Destination index suffix and `fleet_transform_version` bumped when the type of a destination field changes -- **HIGH** if not (see "Version increment rules")
+- [ ] TR-6 Source index pattern matches expected data stream -- **HIGH** if wrong
+- [ ] TR-7 Source query excludes `error.message` documents -- **MEDIUM**
+- [ ] TR-8 Source query excludes cold/frozen tiers (`_tier` must_not) -- **MEDIUM**
+- [ ] TR-9 Pivot `group_by` fields appropriate -- **MEDIUM**
+- [ ] TR-10 Aggregation types match field semantics -- **MEDIUM**
+- [ ] TR-11 Output field definitions exist with correct types -- **HIGH** if missing
+- [ ] TR-12 `normalize: [array]` for array output fields -- **MEDIUM**
+- [ ] TR-13 `settings.unattended: true` -- **MEDIUM** if missing generally; **HIGH** for CDR transforms (see `cdr-transform-requirements.md`)
+- [ ] TR-14 `dest.aliases` configured with correct `move_on_creation` -- **HIGH** for CDR, **MEDIUM** for others
+- [ ] TR-15 `_meta.run_as_kibana_system` set appropriately -- **LOW**
+- [ ] TR-16 Transform manifest.yml has appropriate `destination_index_template` -- **MEDIUM**
+- [ ] TR-17 No hardcoded index names bypassing data stream routing -- **HIGH**
+- [ ] TR-18 CDR naming conventions followed when applicable -- **MEDIUM**
+- [ ] TR-19 TI IOC transforms meet `ti-transform-requirements.md` when applicable (source label `labels.is_ioc_transform_source: "true"` is **HIGH**) -- see that file for severities
+- [ ] TR-20 Changelog entry for transform changes -- **MEDIUM**

@@ -161,15 +161,19 @@ This list is a point-in-time snapshot and will drift. The root `manifest.yml` ca
 
 ## CDR transform review checklist
 
-- [ ] Destination index follows `security_solution-{integration}.{type}_latest-{version}` pattern -- **HIGH** if wrong
-- [ ] Alias defined with `move_on_creation: true` -- **HIGH** if missing
-- [ ] Unique key matches finding type (`resource.id` + `rule.uuid` + `namespace` for misconfiguration; `vulnerability.id` + `resource.id` + `package.name` + `package.version` + `namespace` for vulnerability) -- **HIGH** if wrong
-- [ ] Sort on `@timestamp` -- **MEDIUM**
-- [ ] Source query excludes `error.message` documents and cold/frozen tiers -- **MEDIUM**
-- [ ] Frequency is 5m -- **LOW**
-- [ ] Sync on `event.ingested` -- **HIGH** if wrong field. Delay is optional (ES defaults to 60s) -- **LOW** if omitted
-- [ ] `retention_policy` present on `@timestamp` with appropriate `max_age` -- **HIGH** if missing
-- [ ] `unattended: true` in settings -- **HIGH** if missing
-- [ ] `fleet_transform_version` in `_meta` -- **HIGH** if missing
-- [ ] `data_stream.namespace` mapped as `keyword` (not `constant_keyword`) -- **HIGH** if wrong type
-- [ ] `observer.vendor` mapped as `constant_keyword` -- **MEDIUM**
+Each item has an id (`CDR-1`). Ids are stable: a new item takes the next free number wherever it is
+placed, and the number of a removed item is not used again. A host may ask for the id of the rule
+behind a finding.
+
+- [ ] CDR-1 Destination index follows `security_solution-{integration}.{type}_latest-{version}` pattern -- **HIGH** if wrong
+- [ ] CDR-2 Alias defined with `move_on_creation: true` -- **HIGH** if missing
+- [ ] CDR-3 Unique key matches finding type (`resource.id` + `rule.uuid` + `namespace` for misconfiguration; `vulnerability.id` + `resource.id` + `package.name` + `package.version` + `namespace` for vulnerability) -- **HIGH** if wrong
+- [ ] CDR-4 Sort on `@timestamp` -- **MEDIUM**
+- [ ] CDR-5 Source query excludes `error.message` documents and cold/frozen tiers -- **MEDIUM**
+- [ ] CDR-6 Frequency is 5m -- **LOW**
+- [ ] CDR-7 Sync on `event.ingested` -- **HIGH** if wrong field. Delay is optional (ES defaults to 60s) -- **LOW** if omitted
+- [ ] CDR-8 `retention_policy` present on `@timestamp` with appropriate `max_age` -- **HIGH** if missing
+- [ ] CDR-9 `unattended: true` in settings -- **HIGH** if missing
+- [ ] CDR-10 `fleet_transform_version` in `_meta` -- **HIGH** if missing
+- [ ] CDR-11 `data_stream.namespace` mapped as `keyword` (not `constant_keyword`) -- **HIGH** if wrong type
+- [ ] CDR-12 `observer.vendor` mapped as `constant_keyword` -- **MEDIUM**

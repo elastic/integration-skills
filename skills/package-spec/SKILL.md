@@ -53,7 +53,7 @@ For package directory layout and required files, see `create-integration` -> `re
 
 The `format_version` field in `manifest.yml` declares which [elastic/package-spec](https://github.com/elastic/package-spec) version the package conforms to.
 
-**New packages:** use `"3.6.5"`. It is supported by the new-package Kibana floor (`^9.4.0`, see below): Kibana 9.4 serverless Fleet accepts specs up to `3.6`. Do not go above the spec range the Kibana floor supports, and never use a `-next` (unreleased) version. 3.6.0+ enforces processor `tag` and global `on_failure` validation on ingest pipelines; pipelines built per the `ingest-pipelines` skill already comply.
+**New packages:** use `"3.6.5"`, with the new-package Kibana floor `"^9.4.0"` (see below). The two values go together, because a Kibana line installs only the specs it can read: Kibana 8.19 and 9.1 read specs up to `3.4`, 9.2 and 9.3 up to `3.5`, 9.4 and 9.5 up to `3.6`, 9.6 up to `3.7` (table and source: `review-integration/references/domains/structure/rubric.md`). Never pair a `format_version` with a floor that admits a line that cannot read it. Never use a `-next` (unreleased) version. 3.6.0+ enforces processor `tag` and global `on_failure` validation on ingest pipelines; build pipelines per the `ingest-pipelines` skill at every spec version, so that a later bump needs no pipeline work.
 
 **Existing packages:** use the minimum version that supports the features the package actually uses, not the latest available spec version. Bumping without needing new features:
 - forces users to run a newer Kibana than necessary
@@ -74,7 +74,7 @@ Only bump an existing package when it uses a feature introduced in a newer spec 
 | `var_groups` | 3.6.1 |
 | `provider_permissions` (Federated Identity IAM declarations) | 3.6.4 |
 
-**Federated Identity:** packages that declare `provider_permissions` (and typically `var_groups`) need `format_version` >= `"3.6.4"`. New packages already meet this with `3.6.5`. For an existing package, the bump activates 3.6.0+ pipeline validators; land pipeline hygiene first if lint surfaces pre-existing violations. See `references/var-groups-and-provider-permissions.md` and `input-configurations` -> `references/federated-identity-aws.md`.
+**Federated Identity:** packages that declare `provider_permissions` (and typically `var_groups`) need `format_version` >= `"3.6.4"`; a new package that uses it takes `3.6.5`. For an existing package, the bump activates 3.6.0+ pipeline validators; land pipeline hygiene first if lint surfaces pre-existing violations. See `references/var-groups-and-provider-permissions.md` and `input-configurations` -> `references/federated-identity-aws.md`.
 
 See `references/format-version-features.md` for the full feature-to-version table including recent spec additions (3.6.0+), and `references/manifest-rules.md` for the review procedure.
 
@@ -82,9 +82,9 @@ See `references/format-version-features.md` for the full feature-to-version tabl
 
 ## conditions.kibana.version
 
-**New packages:** use `"^9.4.0"`. Newly added integrations must require Kibana 9.4 or later. Reviewers flag a new package whose constraint admits anything below 9.4.
+**New packages:** use `"^9.4.0"`, with `format_version: "3.6.5"`. Newly added integrations must require Kibana 9.4 or later. Reviewers flag a new package whose constraint admits anything below 9.4. Raise the floor for something the package uses that needs a newer line (Federated Identity, below).
 
-**Existing packages:** keep the current constraint. Only raise it when the package uses a feature that needs a newer stack. Do not bump an existing package to `^9.4.0` just to match the new-package floor.
+**Existing packages:** keep the current constraint. Only raise it when the package uses a feature that needs a newer stack. Do not bump an existing package to `^9.4.0` just to match the new-package floor. An existing constraint is wrong when a Kibana line it admits cannot read the package's `format_version` or lacks a feature the package uses; it is not wrong because it is low.
 
 This is set in the **root** `manifest.yml` only -- data stream manifests must NOT set their own `conditions`.
 
@@ -153,7 +153,7 @@ Each entry requires `description`, `type`, and `link`. Valid types: `enhancement
 
 ### When a bump is NOT required
 
-Internal metadata-only changes that do not alter what ships to users need **no version bump and no changelog entry**: `owner.github` reassignment, CODEOWNERS updates, CI/dev-tooling files outside the built package. Reviewers must not flag the absence of a bump for such diffs.
+Internal metadata-only changes that do not alter what ships to users need **no version bump and no changelog entry**: `owner.github` reassignment, CODEOWNERS updates, CI/dev-tooling files outside the built package. Reviewers must not flag the absence of a bump for such diffs. `deployment_modes.agentless.organization`, `division` and `team` are not of this kind: Fleet reads them from the installed package, so a change to them needs a release.
 
 Related bump conventions from elastic/integrations practice (see `review-integration/references/repo-conventions.md` for the dated details):
 
@@ -164,7 +164,7 @@ Related bump conventions from elastic/integrations practice (see `review-integra
 
 ### Changelog `type` calibration (for reviewers)
 
-Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding.
+Flag an entry's `type` only when the diff or the entry's own description shows an observable compatibility or behavior change: dropped stack support, dataset/field rename or removal, field type change, default-behavior change, policy-breaking config moves. Re-bucketing between `bugfix` and `enhancement`, or splitting/merging entries, is editorial judgment for the author -- not a review finding. The exception is a type that contradicts the version bump under the rules above (a minor bump with only `bugfix` entries, a `breaking-change` entry without a major bump at 1.0.0 or later): one of the two is wrong, and a reviewer may say so at LOW. An `enhancement` in a patch bump is common in released packages and is not a finding.
 
 ## Adding changelog entries
 

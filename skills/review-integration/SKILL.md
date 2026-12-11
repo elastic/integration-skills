@@ -23,9 +23,40 @@ guidance below. Do not load or interpret `review-profiles.json`: it is optional
 host-integration metadata, not review instructions. Standalone reviews do not
 require that file, and its presence does not put an agent into hosted mode.
 
-A compatible host, such as `integration-review-bot`, may read the manifest to
+A compatible host, such as `vera-review-bot`, may read the manifest to
 preload guidance. The host chooses profiles and folding and supplies its scope
 and output requirements. Reviewing agents do not need to read the manifest.
+
+The manifest's optional `input_types` map names, for an input type
+(`streams[].input`: `cel`, `aws-s3`, `filestream`, ...), the files a host adds
+to a scope when a changed stream template or system test is of that type. It
+has the shape of the top level: `profiles` by scope, and an optional smaller
+`folded` list. A file that the map names under an input type belongs to that
+type: a host that reads the map leaves it out of a review whose templates are
+all of other types, even where a profile lists it. A host that does not read
+the map uses the profiles as they are.
+
+The manifest's optional `passes` map names the files of a pass that a host
+runs beside its scopes and that has no profile of its own. A host gives such a
+pass the `common` files and the files listed here. `bughunt` is a pass that
+reads input programs, ingest pipelines, transforms and the tests written for
+them as code; it gets the script test reference, because a script test and its
+mock are code too. A host that has no such pass ignores the map.
+
+**When a host has assigned the review** (it gives you the changed files, your
+tools and the output format), this file is a map, not a procedure:
+
+- Steps 1 and 5 and the "Output format" section describe the standalone
+  workflow and do not apply. The host has set the scope, there may be no shell
+  to run `elastic-package` in, and the host's output document replaces
+  `tmp/integration-review.md`, the per-issue format, the line and code-block
+  requirements, the verdict wording and the `domain:` tags.
+- Steps 2 to 4 say which guidance belongs to which files. Guidance that the
+  host has put in your prompt needs no loading. The rest is on disk beside
+  this file: open a reference when a change needs it and your prompt does not
+  have it. Do not load a skill only because a table lists it.
+- Step 6's cross-file checks, the review discipline and every rule in the
+  references apply in full.
 
 ## Skill authority
 
@@ -107,7 +138,7 @@ Only load what the detected domains require. Do not load all skills for every re
 | input (entity-analytics) | this skill's `references/entity-analytics-provider-matrix.md` | `checklists/entity-analytics-review-checklist.md` | `references/domains/input/rubric.md` (CEL-only rows do not apply) |
 | input (other types) | `input-configurations` SKILL.md -> matching type guide | `input-configurations/references/common-input-patterns.md` | `references/domains/input/rubric.md` (CEL-only rows do not apply) |
 | manifest + changelog | `package-spec` SKILL.md | `package-spec/references/manifest-rules.md` | `references/domains/structure/rubric.md` |
-| tests | `integration-testing` SKILL.md -> relevant testing reference | -- | `references/domains/tests/rubric.md` |
+| tests | `integration-testing` SKILL.md -> relevant testing reference | `checklists/test-review-checklist.md` | `references/domains/tests/rubric.md` |
 | dashboard | `dashboard-review` SKILL.md + `dashboard-guidelines` SKILL.md | `dashboard-review/references/review-procedure.md` | `references/domains/dashboard/rubric.md` |
 | build | `ecs-field-mappings` SKILL.md | (ECS version pinning rules) | `references/domains/fields/rubric.md` + `references/domains/structure/rubric.md` |
 | transform | this skill's `references/transform-guide.md` | (includes review checklist) | `references/domains/transform/rubric.md` |
@@ -140,6 +171,8 @@ These references live in this skill's `references/` directory and provide review
 | CEL or HTTPJSON with API docs available | `references/api-conformance-methodology.md` -- cross-reference implementation vs vendor docs |
 | entity-analytics input in scope | `references/entity-analytics-provider-matrix.md` + `checklists/entity-analytics-review-checklist.md` -- provider sync/marker/deletion semantics and package checklist |
 | Any input templates in scope | `references/input-review-orchestration.md` -- review depth routing by input type |
+| The change replaces an input, sets `migrate_from`, renames or moves a variable, or removes a stream template | `checklists/migration-review-checklist.md` -- what happens to an installation that already runs the old version |
+| Other reviewers have commented on the change, or a finding rests on a claim the file lists | `references/common-wrong-claims.md` -- claims that are often made and are wrong, each with its source |
 | Federated Identity / Cloud Connectors in scope | `input-configurations/references/federated-identity-aws.md` -- input classification, `iac_template_url`, `auth.aws` / `use_cloud_connectors`, input gating |
 | Assessing the PR title/description (first review) | `references/commit-message-conventions.md` -- squash-merge commit-message conventions the PR title is judged against |
 | Cloud security / CDR integration | `ecs-field-mappings/references/cdr-field-requirements.md` + `ingest-pipelines/references/cdr-pipeline-requirements.md` + `references/cdr-transform-requirements.md` |
@@ -306,6 +339,9 @@ load the compatibility indexes in addition to those same references.
 | `checklists/field-review-checklist.md` | Fields in scope | Severity-tagged field mapping review checklist |
 | `checklists/cel-review-checklist.md` | CEL in scope | Severity-tagged CEL review checklist |
 | `checklists/httpjson-review-checklist.md` | HTTPJSON in scope | Severity-tagged HTTPJSON review checklist |
+| `checklists/test-review-checklist.md` | Tests in scope, or a change that should have changed a test | What handwritten pipeline, system, policy and script tests must cover |
+| `checklists/migration-review-checklist.md` | An input is replaced, `migrate_from` is set, a variable is renamed or moved | Variables, implicit behaviour, state and release notes across an upgrade |
+| `references/common-wrong-claims.md` | Other reviewers' comments in scope | Claims that are often made and are wrong, with sources |
 | `entity-mappings/references/entity-field-catalog.md` | Entity data stream in scope (see entity detection rule) | ECS availability matrix, Must Have / Should Have field tables, disambiguation guide, field definition examples, entity field review checklist |
 | `entity-mappings/references/entity-pipeline-patterns.md` | Entity data stream in scope (see entity detection rule) | Categorization processors, `entity.id` mirroring, boolean coercion, relationship object patterns, anti-patterns, entity pipeline review checklist |
 | `checklists/entity-analytics-review-checklist.md` | entity-analytics in scope | Severity-tagged entity-analytics package review checklist |

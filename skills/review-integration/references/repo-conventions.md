@@ -45,9 +45,10 @@ changelog entry `Add group field to package manifest.` (enhancement).
   (below 8.18.5, 8.19.0–8.19.1, 9.0.0–9.0.4, 9.1.0–9.1.1) is what gates the
   `remove_agentless_tags` check on `cel` and `httpjson` streams — see
   `checklists/pipeline-review-checklist.md`. Fleet stopped injecting
-  `organization`/`division`/`team` in those fixed releases, so new packages
-  on `^9.4.0` do not need it. DO NOT FLAG its absence there, or its presence
-  on existing packages.
+  `organization`/`division`/`team` in those fixed releases, so a package
+  whose constraint admits only fixed releases (`^9.4.0`, or
+  `^8.19.2 || ^9.4.0`) does not need it. DO NOT FLAG its absence there, or
+  its presence on existing packages.
 - DO NOT FLAG: agentless blocks on OS/endpoint packages that read host
   kernels/event logs/files/NICs — those packages must NOT have agentless at
   all; flag the block's presence instead.
@@ -94,6 +95,12 @@ Enforced by CI — calibrate, do not duplicate:
   `link:` must be a `/pull/<n>` URL. An `/issues/<n>` link is a LOW finding
   even though CI lets it through. The skip label exempts only the PR-number
   match; placeholder numbers and non-PR URLs are findings on every PR.
+- Also enforced by CI, and not review findings: the newest `changelog.yml`
+  version against the manifest's `version` (the package spec's version
+  integrity check), `owner.github` against `.github/CODEOWNERS` (the
+  repository's CODEOWNERS check), and the checksum of a `.link` file
+  (`elastic-package check`). A host may report each as an observation; it is
+  context, not a finding.
 - Commenting `/sync-changelog` on a MERGED PR retries the changelog sync
   (#20578); sync branches `changelog/pr-<N>` are machine-owned.
 - Backport checklist comments are auto-generated and auto-updated (#20605:
@@ -132,7 +139,9 @@ Enforced by CI — calibrate, do not duplicate:
   category added to one side only is a finding.
 - There is NO format_version normalization wave (values range 3.0.2 → 3.6.x;
   new packages land anywhere from 3.4.x to 3.6.x) — "could be newer" remains
-  a non-finding.
+  a non-finding. On an existing package a spec version is wrong only against
+  the Kibana lines the package admits or the features it uses (structure rubric, "The Kibana floor
+  and the package spec").
 
 ## Deprecating data streams and inputs
 

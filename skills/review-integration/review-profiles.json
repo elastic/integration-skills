@@ -34,6 +34,7 @@
       "review-integration/checklists/httpjson-review-checklist.md",
       "review-integration/references/cel-validator-procedure.md",
       "review-integration/references/input-review-orchestration.md",
+      "input-configurations/references/common-input-patterns.md",
       "review-integration/references/domains/input/rubric.md",
       "review-integration/references/domains/input/conflict-resolutions.md"
     ],
@@ -41,6 +42,8 @@
       "integration-testing/SKILL.md",
       "integration-testing/references/pipeline-testing.md",
       "integration-testing/references/system-testing.md",
+      "integration-testing/references/script-testing.md",
+      "review-integration/checklists/test-review-checklist.md",
       "review-integration/references/domains/tests/rubric.md"
     ],
     "transform": [
@@ -62,11 +65,13 @@
       "package-spec/references/changelog-patterns.md",
       "package-spec/references/format-version-features.md",
       "create-integration/references/package-layout.md",
+      "review-integration/checklists/migration-review-checklist.md",
       "review-integration/references/domains/structure/rubric.md",
       "review-integration/references/repo-conventions.md"
     ],
     "consistency": [
-      "review-integration/references/consistency-rules.md"
+      "review-integration/references/consistency-rules.md",
+      "review-integration/references/common-wrong-claims.md"
     ]
   },
   "folded": {
@@ -84,10 +89,12 @@
       "review-integration/checklists/httpjson-review-checklist.md",
       "review-integration/references/cel-validator-procedure.md",
       "review-integration/references/input-review-orchestration.md",
+      "input-configurations/references/common-input-patterns.md",
       "review-integration/references/domains/input/rubric.md",
       "review-integration/references/domains/input/conflict-resolutions.md"
     ],
     "tests": [
+      "review-integration/checklists/test-review-checklist.md",
       "review-integration/references/domains/tests/rubric.md"
     ],
     "transform": [
@@ -100,8 +107,186 @@
       "review-integration/references/domains/dashboard/rubric.md"
     ],
     "structure": [
+      "review-integration/checklists/migration-review-checklist.md",
       "review-integration/references/domains/structure/rubric.md",
       "review-integration/references/repo-conventions.md"
+    ]
+  },
+  "input_types": {
+    "cel": {
+      "profiles": {
+        "input": [
+          "cel-programs/SKILL.md",
+          "review-integration/checklists/cel-review-checklist.md",
+          "review-integration/references/cel-validator-procedure.md",
+          "review-integration/references/version-check-procedure.md",
+          "review-integration/references/config-options-by-version.md",
+          "review-integration/references/extensions-per-version.md",
+          "review-integration/references/beats-mito-version-matrix.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-cel.md"
+        ]
+      },
+      "folded": {
+        "input": [
+          "review-integration/checklists/cel-review-checklist.md",
+          "review-integration/references/cel-validator-procedure.md",
+          "review-integration/references/version-check-procedure.md",
+          "review-integration/references/config-options-by-version.md",
+          "review-integration/references/extensions-per-version.md",
+          "review-integration/references/beats-mito-version-matrix.md"
+        ]
+      }
+    },
+    "httpjson": {
+      "profiles": {
+        "input": [
+          "review-integration/checklists/httpjson-review-checklist.md",
+          "input-configurations/references/httpjson-guide.md"
+        ]
+      },
+      "folded": {
+        "input": [
+          "review-integration/checklists/httpjson-review-checklist.md"
+        ]
+      }
+    },
+    "entity-analytics": {
+      "profiles": {
+        "input": [
+          "review-integration/checklists/entity-analytics-review-checklist.md",
+          "review-integration/references/entity-analytics-provider-matrix.md"
+        ]
+      }
+    },
+    "aws-s3": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/aws-s3-guide.md"
+        ]
+      }
+    },
+    "aws-cloudwatch": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/aws-cloudwatch-guide.md"
+        ]
+      }
+    },
+    "azure-blob-storage": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/azure-blob-storage-guide.md"
+        ]
+      }
+    },
+    "azure-eventhub": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/azure-eventhub-guide.md"
+        ]
+      }
+    },
+    "gcs": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/gcs-guide.md"
+        ]
+      }
+    },
+    "gcp-pubsub": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/gcp-pubsub-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-kafka-pubsub.md"
+        ]
+      }
+    },
+    "kafka": {
+      "profiles": {
+        "tests": [
+          "integration-testing/references/system-testing-kafka-pubsub.md"
+        ]
+      }
+    },
+    "tcp": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/tcp-udp-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-tcp-udp.md"
+        ]
+      }
+    },
+    "udp": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/tcp-udp-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-tcp-udp.md"
+        ]
+      }
+    },
+    "http_endpoint": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/http-endpoint-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-http-endpoint.md"
+        ]
+      }
+    },
+    "filestream": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/filestream-logfile-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-logfile.md"
+        ]
+      }
+    },
+    "logfile": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/filestream-logfile-guide.md"
+        ],
+        "tests": [
+          "integration-testing/references/system-testing-logfile.md"
+        ]
+      }
+    },
+    "journald": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/journald-guide.md"
+        ]
+      }
+    },
+    "winlog": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/winlog-guide.md"
+        ]
+      }
+    },
+    "websocket": {
+      "profiles": {
+        "input": [
+          "input-configurations/references/websocket-guide.md"
+        ]
+      }
+    }
+  },
+  "passes": {
+    "bughunt": [
+      "integration-testing/references/script-testing.md"
     ]
   }
 }

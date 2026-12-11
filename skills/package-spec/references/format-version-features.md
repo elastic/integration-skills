@@ -16,9 +16,9 @@ Curated table of features by `format_version`, sourced from the [elastic/package
 | Secret variables (`secret: true`) | 3.0.0 | Variables masked in Fleet UI |
 | `elasticsearch.source_mode` | 3.0.3 | Synthetic source, TSDB mode |
 
-### Current standard for new packages: 3.6.5
+### New packages: 3.6.5 with a 9.4 floor
 
-This is the standard `format_version` for new integrations. All features up to 3.6.5 are available, and the 3.6.0 pipeline validators apply. It stays within the spec range supported by the new-package Kibana floor `^9.4.0` (see `../SKILL.md`).
+This is the standard `format_version` for new integrations, with `conditions.kibana.version: "^9.4.0"`, the first Kibana line that reads spec 3.6. All features up to 3.6.5 are available, and the 3.6.0 pipeline validators apply. See `../SKILL.md`.
 
 ### Recent additions (3.5.0+)
 
