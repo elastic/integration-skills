@@ -4,9 +4,7 @@ steps:
   - label: "Build"
     command: "true"
 
-  # Static checks on the skills and the plugin manifest. See the Makefile.
-  # A failure here blocks merge.
-  - label: "Test"
+  - label: "Lint skills and plugin manifest"
     command: "make check"
     agents:
       image: "docker.elastic.co/ci-agent-images/pipelib:0.35.0@sha256:4e521947861821d7607b26b95c141f47e6a8794c6b15e53b1813dafea61a557b"

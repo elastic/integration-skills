@@ -19,7 +19,7 @@ Checks:
      paths listed in OUTPUT_PATHS below.
   4. Every `elastic-package` command written in a code span or a code
      block names a command and subcommand of the elastic-package CLI at
-     the version pinned in elastic-package-version. The commands are read
+     the version pinned in elastic_package.py. The commands are read
      from that CLI's --help at run time; see elastic_package.py for how
      the CLI is found or downloaded.
   5. No SKILL.md is longer than 500 lines, the length the specification
@@ -49,13 +49,11 @@ from pathlib import Path
 
 import elastic_package
 
-INLINE_CODE_RE = re.compile(r"`[^`]*`")
-
 CI_DIR = Path(__file__).resolve().parent
 REPO = CI_DIR.parents[1]
 SKILLS = REPO / "skills"
 MARKETPLACE = REPO / ".claude-plugin" / "marketplace.json"
-CLI_VERSION = CI_DIR / "elastic-package-version"
+ELASTIC_PACKAGE_PY = CI_DIR / "elastic_package.py"
 
 # Backticked paths that name files a skill writes at run time, not files in
 # this repository, keyed by the file that mentions them. Keep this to text
@@ -84,8 +82,8 @@ def rel(path):
 
 
 def error(path, message, line=0):
-    where = rel(path) + (":%d" % line if line else "")
-    errors.append("%s: %s" % (where, message))
+    where = rel(path) + (f":{line}" if line else "")
+    errors.append(f"{where}: {message}")
 
 
 def read_lines(path):
@@ -156,12 +154,11 @@ def check_frontmatter(skill_dir):
         error(skill_md, "frontmatter has no name", 1)
     else:
         if name != skill_dir.name:
-            error(skill_md, "name '%s' does not match directory '%s'" % (name, skill_dir.name), 1)
+            error(skill_md, f"name '{name}' does not match directory '{skill_dir.name}'", 1)
         if len(name) > NAME_MAX or not NAME_RE.match(name):
             error(
                 skill_md,
-                "name '%s' must be 1-%d lowercase letters, digits and single hyphens"
-                % (name, NAME_MAX),
+                f"name '{name}' must be 1-{NAME_MAX} lowercase letters, digits and single hyphens",
                 1,
             )
 
@@ -169,20 +166,15 @@ def check_frontmatter(skill_dir):
     if not description:
         error(skill_md, "frontmatter has no description", 1)
     elif len(description) > DESCRIPTION_MAX:
-        error(
-            skill_md,
-            "description is %d characters; the limit is %d" % (len(description), DESCRIPTION_MAX),
-            1,
-        )
+        message = f"description is {len(description)} characters; the limit is {DESCRIPTION_MAX}"
+        error(skill_md, message, 1)
 
     license_name = fields.get("license", "")
     if not license_name:
-        error(skill_md, "frontmatter has no license; use '%s'" % EXPECTED_LICENSE, 1)
+        error(skill_md, f"frontmatter has no license; use '{EXPECTED_LICENSE}'", 1)
     elif license_name != EXPECTED_LICENSE:
         error(
-            skill_md,
-            "license is '%s'; this repository uses '%s'" % (license_name, EXPECTED_LICENSE),
-            1,
+            skill_md, f"license is '{license_name}'; this repository uses '{EXPECTED_LICENSE}'", 1
         )
 
 
@@ -204,12 +196,12 @@ def check_marketplace(skill_dirs):
         for entry in plugin.get("skills", []):
             target = (source / entry).resolve()
             if not (target / "SKILL.md").is_file():
-                error(MARKETPLACE, "lists '%s', which has no SKILL.md" % entry)
+                error(MARKETPLACE, f"lists '{entry}', which has no SKILL.md")
             listed.add(target)
 
     for skill_dir in skill_dirs:
         if skill_dir.resolve() not in listed:
-            error(MARKETPLACE, "does not list skills/%s" % skill_dir.name)
+            error(MARKETPLACE, f"does not list skills/{skill_dir.name}")
 
 
 # 3. References
@@ -217,35 +209,90 @@ def check_marketplace(skill_dirs):
 
 # Directories a skill may bundle; backticked paths into them are checked.
 BUNDLED_DIRS = ("references", "scripts", "checklists", "assets")
-BACKTICK_PATH_RE = re.compile(r"`((?:%s)/[^`\s]+)`" % "|".join(BUNDLED_DIRS))
+BUNDLED_PATH_RE = re.compile(rf"(?:{'|'.join(BUNDLED_DIRS)})/\S+")
 LINK_RE = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 # Paths that are patterns or placeholders, not real files.
 PLACEHOLDER_CHARS = set("*<>{}$[]")
 
 
-def prose_paragraphs(path):
-    """Yield paragraphs outside fenced code blocks as lists of (number, text).
+# An opening or closing code fence: indented at most 3 spaces, then 3 or more
+# backticks or tildes, then an info string (only an opener may have one).
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+# A backslash escape, or a run of backticks.
+TICKS_RE = re.compile(r"\\[\s\S]|`+")
+RUN_RE = re.compile(r"`+")
 
-    A paragraph is a run of consecutive non-blank lines.
+
+def markdown_blocks(path):
+    """Yield (is_code, number, lines) for the fenced code and the prose of a file.
+
+    `number` is the line number of lines[0]. Prose is split into paragraphs,
+    runs of consecutive non-blank lines. A fence follows CommonMark: it ends
+    at a line of the same character, at least as long and with no info
+    string, or at the end of the file.
     """
-    in_fence = False
-    paragraph = []
+    block, start, fence = [], 1, None
+
+    def flush(is_code):
+        if block:
+            yield is_code, start, list(block)
+            block.clear()
+
     for number, line in enumerate(read_lines(path), 1):
-        is_fence = line.lstrip().startswith("```")
-        if is_fence:
-            in_fence = not in_fence
-        if is_fence or in_fence or not line.strip():
-            if paragraph:
-                yield paragraph
-                paragraph = []
+        match = FENCE_RE.match(line)
+        if fence:
+            if (
+                match
+                and match.group(1)[0] == fence[0]
+                and len(match.group(1)) >= len(fence)
+                and not match.group(2).strip()
+            ):
+                yield from flush(True)
+                fence = None
+            else:
+                block.append(line)
+        elif match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+            yield from flush(False)
+            fence, start = match.group(1), number + 1
+        elif line.strip():
+            if not block:
+                start = number
+            block.append(line)
+        else:
+            yield from flush(False)
+    yield from flush(bool(fence))
+
+
+def code_spans(text, number):
+    """Find the code spans of a paragraph that starts on line `number`.
+
+    Returns (spans, outside). spans is a list of (line, content). outside is
+    the text with each span blanked out (newlines kept), so offsets in it are
+    offsets in the paragraph. A run of N backticks closes at the next run of
+    exactly N; one with no closer is literal text, as is an escaped backtick.
+    """
+    spans, outside, pos = [], list(text), 0
+    while match := TICKS_RE.search(text, pos):
+        pos = match.end()
+        if match.group()[0] == "\\":
             continue
-        paragraph.append((number, line))
-    if paragraph:
-        yield paragraph
+        size = len(match.group())
+        closer = next((r for r in RUN_RE.finditer(text, pos) if len(r.group()) == size), None)
+        if closer is None:
+            continue
+        content = text[pos : closer.start()].replace("\n", " ")
+        if content.startswith(" ") and content.endswith(" ") and content.strip():
+            content = content[1:-1]
+        spans.append((number + text.count("\n", 0, match.start()), content))
+        for i in range(match.start(), closer.end()):
+            if text[i] != "\n":
+                outside[i] = " "
+        pos = closer.end()
+    return spans, "".join(outside)
 
 
-def check_bundled_paths(skill_dir, md, paragraph, skill_names):
+def check_bundled_paths(skill_dir, md, spans, skill_names):
     """Check backticked paths such as `references/foo.md`.
 
     Skills refer to each other's files as "the `other-skill` skill's
@@ -253,50 +300,48 @@ def check_bundled_paths(skill_dir, md, paragraph, skill_names):
     contains it and in every skill named in the same paragraph. When the
     paragraph names no skill, a file of that path in any skill is accepted.
     """
-    text = " ".join(line for _, line in paragraph)
     mentioned = [
-        name
-        for name in re.findall(r"`([a-z0-9-]+)`", text)
-        if name in skill_names and name != skill_dir.name
+        content for _, content in spans if content in skill_names and content != skill_dir.name
     ]
     candidates = [skill_dir.name] + (mentioned or sorted(skill_names))
 
-    for number, line in paragraph:
-        for path_text in BACKTICK_PATH_RE.findall(line):
-            if PLACEHOLDER_CHARS & set(path_text):
-                continue
-            target = path_text.split("#", 1)[0].rstrip(".,:;)")
-            if target in OUTPUT_PATHS.get(rel(md), ()):
-                continue
-            if any((SKILLS / name / target).exists() for name in candidates):
-                continue
-            where = (
-                "skills/%s or the skills named beside it (%s)"
-                % (skill_dir.name, ", ".join(mentioned))
-                if mentioned
-                else "any skill"
-            )
-            error(md, "`%s` does not exist in %s" % (path_text, where), number)
+    for line, path_text in spans:
+        if not BUNDLED_PATH_RE.fullmatch(path_text) or PLACEHOLDER_CHARS & set(path_text):
+            continue
+        target = path_text.split("#", 1)[0].rstrip(".,:;)")
+        if target in OUTPUT_PATHS.get(rel(md), ()):
+            continue
+        if any((SKILLS / name / target).exists() for name in candidates):
+            continue
+        where = (
+            f"skills/{skill_dir.name} or the skills named beside it ({', '.join(mentioned)})"
+            if mentioned
+            else "any skill"
+        )
+        error(md, f"`{path_text}` does not exist in {where}", line)
 
 
-def check_links(md, number, line):
+def check_links(md, number, outside):
     """Check that relative markdown links resolve from the file's directory."""
-    for target in LINK_RE.findall(INLINE_CODE_RE.sub("", line)):
+    for match in LINK_RE.finditer(outside):
+        target = match.group(1)
         if SCHEME_RE.match(target) or target.startswith(("#", "/")):
             continue
         if PLACEHOLDER_CHARS & set(target):
             continue
         target_path = target.split("#", 1)[0].split("?", 1)[0]
         if target_path and not (md.parent / target_path).exists():
-            error(md, "link target '%s' does not exist" % target, number)
+            line = number + outside.count("\n", 0, match.start(1))
+            error(md, f"link target '{target}' does not exist", line)
 
 
 def check_references(skill_dir, skill_names):
     for md in sorted(skill_dir.rglob("*.md")):
-        for paragraph in prose_paragraphs(md):
-            check_bundled_paths(skill_dir, md, paragraph, skill_names)
-            for number, line in paragraph:
-                check_links(md, number, line)
+        for is_code, number, lines in markdown_blocks(md):
+            if not is_code:
+                spans, outside = code_spans("\n".join(lines), number)
+                check_bundled_paths(skill_dir, md, spans, skill_names)
+                check_links(md, number, outside)
 
 
 # 4. Commands
@@ -315,27 +360,23 @@ def load_commands():
     try:
         binary = elastic_package.cli()
     except elastic_package.CLIError as exc:
-        error(CLI_VERSION, "cannot get the pinned elastic-package: %s" % exc)
+        error(ELASTIC_PACKAGE_PY, f"cannot get the pinned elastic-package: {exc}")
         return {}
     commands = elastic_package.commands(binary)
     if not commands:
-        error(CLI_VERSION, "%s --help lists no commands" % binary)
+        error(ELASTIC_PACKAGE_PY, f"{binary} --help lists no commands")
     return commands
 
 
 def code_fragments(path):
     """Yield (line number, text) for fenced code lines and inline code spans."""
-    in_fence = False
-    for number, line in enumerate(read_lines(path), 1):
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            # A shell comment is prose, not a command.
-            yield number, re.sub(r"(^|\s)#.*$", "", line)
+    for is_code, number, lines in markdown_blocks(path):
+        if is_code:
+            for number, line in enumerate(lines, number):
+                # A shell comment is prose, not a command.
+                yield number, re.sub(r"(^|\s)#.*$", "", line)
         else:
-            for span in INLINE_CODE_RE.findall(line):
-                yield number, span.strip("`")
+            yield from code_spans("\n".join(lines), number)[0]
 
 
 def command_words(argument_text):
@@ -368,14 +409,11 @@ def check_commands(skill_dir, commands):
                     continue
                 command = words[0]
                 if command not in commands:
-                    error(md, "`elastic-package %s` is not a command" % command, number)
+                    error(md, f"`elastic-package {command}` is not a command", number)
                 elif len(words) == 2 and commands[command] and words[1] not in commands[command]:
-                    error(
-                        md,
-                        "`elastic-package %s %s` is not a subcommand (%s)"
-                        % (command, words[1], ", ".join(sorted(commands[command]))),
-                        number,
-                    )
+                    known = ", ".join(sorted(commands[command]))
+                    sub = f"`elastic-package {command} {words[1]}`"
+                    error(md, f"{sub} is not a subcommand ({known})", number)
 
 
 # 5. Size
@@ -388,32 +426,21 @@ SKILL_MD_MAX_LINES = 500
 DESCRIPTIONS_MAX = 8000
 
 
-def check_size(skill_dir):
-    skill_md = skill_dir / "SKILL.md"
-    if not skill_md.is_file():
-        return
-    lines = len(read_lines(skill_md))
-    if lines > SKILL_MD_MAX_LINES:
-        error(
-            skill_md,
-            "%d lines; the limit is %d. Move detail into references/"
-            % (lines, SKILL_MD_MAX_LINES),
-            SKILL_MD_MAX_LINES + 1,
-        )
-
-
-def check_descriptions_total(skill_dirs):
+def check_size(skill_dirs):
+    """Check each SKILL.md's length, then the length of all descriptions together."""
     total = 0
     for skill_dir in skill_dirs:
         skill_md = skill_dir / "SKILL.md"
-        if skill_md.is_file():
-            fields = parse_frontmatter(skill_md, report=False) or {}
-            total += len(fields.get("description", ""))
+        if not skill_md.is_file():
+            continue
+        lines = len(read_lines(skill_md))
+        if lines > SKILL_MD_MAX_LINES:
+            message = f"{lines} lines; the limit is {SKILL_MD_MAX_LINES}. "
+            error(skill_md, message + "Move detail into references/", SKILL_MD_MAX_LINES + 1)
+        fields = parse_frontmatter(skill_md, report=False) or {}
+        total += len(fields.get("description", ""))
     if total > DESCRIPTIONS_MAX:
-        error(
-            SKILLS,
-            "the descriptions total %d characters; the limit is %d" % (total, DESCRIPTIONS_MAX),
-        )
+        error(SKILLS, f"the descriptions total {total} characters; the limit is {DESCRIPTIONS_MAX}")
 
 
 # 6. File validity
@@ -448,7 +475,7 @@ def check_json():
             json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
             line = getattr(exc, "lineno", 0)
-            error(path, "invalid JSON: %s" % getattr(exc, "msg", exc), line)
+            error(path, f"invalid JSON: {getattr(exc, 'msg', exc)}", line)
 
 
 def check_shell():
@@ -462,9 +489,9 @@ def check_shell():
             for message in result.stderr.strip().splitlines():
                 match = re.search(r": line (\d+): (.*)$", message)
                 if match:
-                    error(path, "bash -n: %s" % match.group(2), int(match.group(1)))
+                    error(path, f"bash -n: {match.group(2)}", int(match.group(1)))
                 else:
-                    error(path, "bash -n: %s" % message)
+                    error(path, f"bash -n: {message}")
 
     if not scripts:
         return
@@ -481,9 +508,9 @@ def check_shell():
     for message in result.stdout.splitlines():
         match = re.match(r"^(.*?):(\d+):\d+: \w+: (.*)$", message)
         if match:
-            error(Path(match.group(1)), "shellcheck: %s" % match.group(3), int(match.group(2)))
+            error(Path(match.group(1)), f"shellcheck: {match.group(3)}", int(match.group(2)))
         elif message.strip():
-            errors.append("shellcheck: %s" % message)
+            errors.append(f"shellcheck: {message}")
 
 
 def usage():
@@ -491,35 +518,56 @@ def usage():
     return 2
 
 
+def run(name, check):
+    """Run a check as a Buildkite log group; return (name, new error count).
+
+    The group's errors are printed inside it, and `^^^ +++` expands the
+    group in the Buildkite log when there are any.
+    """
+    print(f"--- {name}")
+    before = len(errors)
+    check()
+    for message in errors[before:]:
+        print(f"error: {message}")
+    if len(errors) > before:
+        print("^^^ +++")
+    return name, len(errors) - before
+
+
 def main(argv):
     if argv:
         return usage()
     if not SKILLS.is_dir():
-        print("error: skills directory not found: %s" % SKILLS, file=sys.stderr)
+        print(f"error: skills directory not found: {SKILLS}", file=sys.stderr)
         return 2
 
     skill_dirs = sorted(p for p in SKILLS.iterdir() if p.is_dir())
     skill_names = {p.name for p in skill_dirs}
-    commands = load_commands()
-    for skill_dir in skill_dirs:
-        check_frontmatter(skill_dir)
-        check_references(skill_dir, skill_names)
-        check_size(skill_dir)
+
+    def each_skill(check, *args):
+        return lambda: [check(skill_dir, *args) for skill_dir in skill_dirs]
+
+    def check_commands_all():
+        commands = load_commands()
         if commands:
-            check_commands(skill_dir, commands)
-    check_descriptions_total(skill_dirs)
-    check_marketplace(skill_dirs)
-    check_json()
-    check_shell()
+            each_skill(check_commands, commands)()
+
+    results = [
+        run("Frontmatter", each_skill(check_frontmatter)),
+        run("Marketplace", lambda: check_marketplace(skill_dirs)),
+        run("References", each_skill(check_references, skill_names)),
+        run("Commands", check_commands_all),
+        run("Size", lambda: check_size(skill_dirs)),
+        run("JSON", check_json),
+        run("Shell scripts", check_shell),
+    ]
 
     for message in warnings:
-        print("warning: %s" % message)
-    for message in errors:
-        print("error: %s" % message)
-    print(
-        "Checked %d skills: %d error(s), %d warning(s)"
-        % (len(skill_dirs), len(errors), len(warnings))
-    )
+        print(f"warning: {message}")
+    print("--- Summary")
+    for name, count in results:
+        print(f"{name:<14} {f'{count} error(s)' if count else 'ok'}")
+    print(f"Checked {len(skill_dirs)} skills: {len(errors)} error(s), {len(warnings)} warning(s)")
     return 1 if errors else 0
 
 

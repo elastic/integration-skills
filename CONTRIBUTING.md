@@ -22,7 +22,7 @@ Have an idea for a new skill, a better workflow, or an improvement to an existin
 
 ### Checks
 
-`make check` runs `make lint`. It needs `python3`, `bash`, `make`, and the Claude Code CLI (fetched with `npx` when it is not installed). It also needs network access the first time, to download the pinned `elastic-package` and, when it is not installed, the Claude Code CLI. No model or secrets are needed.
+`make check` runs `make lint`. It needs `python3`, `bash`, `make`, and the Claude Code CLI (fetched with `npx`, at the newest patch of the minor version pinned in the `Makefile`). It also needs network access the first time, to download the pinned `elastic-package` and the Claude Code CLI. No model or secrets are needed.
 
 `make lint` prints each finding as `file:line: message`. It checks:
 
@@ -30,7 +30,7 @@ Have an idea for a new skill, a better workflow, or an improvement to an existin
 - **License:** every `SKILL.md` needs `license: Apache-2.0`.
 - **Marketplace listing:** `.claude-plugin/marketplace.json` lists every skill directory and nothing that does not exist.
 - **References:** relative Markdown links, and backticked paths into `references/`, `scripts/`, `checklists/` or `assets/`, point at files that exist.
-- **Commands:** every `elastic-package` command in a code span or code block is a command and subcommand of the `elastic-package` version pinned in `scripts/ci/elastic-package-version`. The lint reads them from that CLI's `--help`. It uses your installed `elastic-package` if it is exactly that version, and otherwise downloads the release from GitHub into `.cache/elastic-package/`. To move to a new release, change the version in that file.
+- **Commands:** every `elastic-package` command in a code span or code block is a command and subcommand of the `elastic-package` version pinned in `scripts/ci/elastic_package.py`. The lint reads them from that CLI's `--help`. It downloads the release from GitHub into `.cache/elastic-package/` and reuses it. Renovate bumps the pin; to move by hand, change `VERSION` in that file.
 - **Size:** no `SKILL.md` is longer than 500 lines. Move examples and detail into the skill's `references/` and point to them.
 - **File validity:** JSON files parse, and shell scripts pass `bash -n` (and `shellcheck` when it is installed).
 

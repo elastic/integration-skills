@@ -1,8 +1,7 @@
 """Get the elastic-package CLI at the version pinned for the lint.
 
-The version is pinned in elastic-package-version, next to this file.
-An installed elastic-package is used when it is exactly that version.
-Otherwise the release is downloaded from GitHub into
+The version is pinned in VERSION below, which Renovate keeps up to date.
+The release is downloaded from GitHub into
 <repo>/.cache/elastic-package/<version>/, checked against the release's
 checksums file, and reused on later runs.
 
@@ -12,8 +11,6 @@ Uses only the Python standard library.
 import hashlib
 import io
 import platform
-import re
-import shutil
 import subprocess
 import tarfile
 import urllib.request
@@ -21,40 +18,17 @@ from pathlib import Path
 
 CI_DIR = Path(__file__).resolve().parent
 REPO = CI_DIR.parents[1]
-VERSION_FILE = CI_DIR / "elastic-package-version"
 CACHE = REPO / ".cache" / "elastic-package"
 RELEASES = "https://github.com/elastic/elastic-package/releases/download"
 
-VERSION_RE = re.compile(r"^v\d+\.\d+\.\d+$")
+# renovate: datasource=github-releases depName=elastic/elastic-package
+VERSION = "v0.128.0"
+
 ARCHES = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}
 
 
 class CLIError(Exception):
     """The pinned elastic-package could not be found or downloaded."""
-
-
-def pinned_version():
-    if not VERSION_FILE.is_file():
-        raise CLIError("%s not found" % VERSION_FILE.relative_to(REPO))
-    version = VERSION_FILE.read_text(encoding="utf-8").strip()
-    if not VERSION_RE.match(version):
-        raise CLIError(
-            "%s must hold a version such as v0.128.0, not '%s'"
-            % (VERSION_FILE.relative_to(REPO), version)
-        )
-    return version
-
-
-def installed_version(binary):
-    """Return the version an elastic-package binary reports, or ''."""
-    # `elastic-package version` prints "elastic-package v0.128.0 version-hash ...".
-    try:
-        words = subprocess.run(
-            [str(binary), "version"], capture_output=True, text=True, check=False, timeout=30
-        ).stdout.split()
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return words[1] if len(words) > 1 else ""
 
 
 def download(url):
@@ -108,18 +82,10 @@ def fetch(version, target):
 
 
 def cli():
-    """Return the path of an elastic-package binary at the pinned version."""
-    version = pinned_version()
-
-    installed = shutil.which("elastic-package")
-    if installed and installed_version(installed) == version:
-        return Path(installed)
-
-    cached = CACHE / version / "elastic-package"
-    if not (cached.is_file() and installed_version(cached) == version):
-        fetch(version, cached)
-        if installed_version(cached) != version:
-            raise CLIError("the downloaded elastic-package does not report %s" % version)
+    """Return the path of the elastic-package binary at VERSION."""
+    cached = CACHE / VERSION / "elastic-package"
+    if not cached.is_file():
+        fetch(VERSION, cached)
     return cached
 
 
