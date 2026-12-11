@@ -6,6 +6,10 @@ description: >-
   format exactly — never reformats, re-indents, or restructures content. Use
   when sanitizing customer logs, sample events, or test fixtures. Invoke
   manually with /anonymize-logs.
+license: Apache-2.0
+metadata:
+  author: elastic
+  version: "1.0"
 ---
 
 # Anonymize Logs

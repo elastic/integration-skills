@@ -131,7 +131,7 @@ For each relevant endpoint, capture:
 - [ ] **Null handling:** does the API omit null fields or include them explicitly?
 - [ ] **Timestamp format:** ISO 8601 with timezone, Unix epoch (seconds or ms), or custom
 - [ ] **Large response considerations:** maximum response size, truncation behavior
-- [ ] **Large schema handling:** if the response schema has hundreds of fields (common with security products), download the schema source (OpenAPI spec, SDK models, JSON schema) into `temp/` and use Python to extract the field inventory. Write results to `references/field-schema-analysis.md`
+- [ ] **Large schema handling:** if the response schema has hundreds of fields (common with security products), download the schema source (OpenAPI spec, SDK models, JSON schema) into `temp/` and use Python to extract the field inventory. Write results to `research_results/<product_slug>/references/field-schema-analysis.md`
 
 ## Incremental collection strategy
 

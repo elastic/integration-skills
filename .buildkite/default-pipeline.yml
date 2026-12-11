@@ -4,8 +4,10 @@ steps:
   - label: "Build"
     command: "true"
 
-  - label: "Test"
-    command: "true"
+  - label: "Lint skills and plugin manifest"
+    command: "make check"
+    agents:
+      image: "docker.elastic.co/ci-agent-images/pipelib:0.35.0@sha256:4e521947861821d7607b26b95c141f47e6a8794c6b15e53b1813dafea61a557b"
 
   - label: "Deploy"
     command: "true"

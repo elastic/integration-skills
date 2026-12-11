@@ -290,7 +290,7 @@ See the `ingest-pipelines` skill → `references/processor-cookbook.md` for the 
 
 ### Nested (array-of-objects) ECS fields
 
-Some ECS fields use `type: nested`, meaning they hold an **array of objects** where each object groups related sub-fields together. The pipeline must produce this structure — do **not** flatten these into parallel scalar arrays.
+Some ECS fields use `type: nested`, meaning they hold an **array of objects** where each object groups related sub-fields together. The pipeline must produce this structure — do **not** flatten these into parallel scalar arrays (for example `email.attachments.file.name: ["a.pdf", "b.pdf"]` beside `email.attachments.file.size: [1024, 2048]`), which loses which name belongs to which size and stops queries from isolating one object.
 
 **ECS fields that use `nested` type:**
 
@@ -303,36 +303,6 @@ Some ECS fields use `type: nested`, meaning they hold an **array of objects** wh
 | `process.elf.sections` | `name`, `physical_size`, `virtual_size`, etc. |
 | `process.pe.sections` | `name`, `physical_size`, `virtual_size`, etc. |
 
-**Anti-pattern — parallel arrays (WRONG):**
-
-```json
-{
-  "email": {
-    "attachments": {
-      "file": {
-        "name": ["a.pdf", "b.pdf"],
-        "size": [1024, 2048]
-      }
-    }
-  }
-}
-```
-
-This loses the association between each attachment's name and size. Queries cannot isolate individual objects.
-
-**Correct — array of objects:**
-
-```json
-{
-  "email": {
-    "attachments": [
-      { "file": { "name": "a.pdf", "size": 1024 } },
-      { "file": { "name": "b.pdf", "size": 2048 } }
-    ]
-  }
-}
-```
-
 **`ecs.yml` declaration:** declare only the parent `nested` field with `external: ecs`. Child fields (`email.attachments.file.name`, etc.) inherit their types from the ECS schema — do not redeclare them individually.
 
 ```yaml
@@ -340,32 +310,7 @@ This loses the association between each attachment's name and size. Queries cann
   external: ecs
 ```
 
-**Pipeline construction:** when source data delivers attachment metadata as separate parallel arrays (e.g., a comma-separated list of filenames and a separate list of sizes), use a `script` processor to zip them into an array of objects. See `ingest-pipelines` → `references/painless-patterns.md` for array construction patterns and `references/processor-cookbook.md` → **Foreach semantics** for iterating over array elements.
-
-```yaml
-- script:
-    tag: build_email_attachments
-    description: Build email.attachments as array of nested objects from parallel source arrays.
-    lang: painless
-    if: ctx.json?.file_names instanceof List && ctx.json?.file_sizes instanceof List
-    source: |-
-      def names = ctx.json.file_names;
-      def sizes = ctx.json.file_sizes;
-      int len = Math.min(names.size(), sizes.size());
-      def attachments = new ArrayList(len);
-      for (int i = 0; i < len; i++) {
-        def attachment = new HashMap();
-        def file = new HashMap();
-        file.put('name', names.get(i));
-        file.put('size', sizes.get(i));
-        attachment.put('file', file);
-        attachments.add(attachment);
-      }
-      ctx.email = ctx.email ?: [:];
-      ctx.email.attachments = attachments;
-```
-
-When source data already delivers each attachment as a separate object (e.g., a JSON array of attachment objects), no zipping is needed — use `rename` or `set` with `copy_from` to place the array at `email.attachments` directly.
+When the source delivers parallel arrays, zip them into an array of objects with a `script` processor; when it already delivers one object per item, move the array into place with `rename` or `set` and `copy_from`. See `references/nested-fields.md` for the wrong and correct document shapes and the zipping script.
 
 ## Custom field types
 
@@ -518,6 +463,7 @@ elastic-package test pipeline --data-streams <stream>
 - `references/categorization-cheatsheet.md`
 - `references/root-and-core-fields.md`
 - `references/fieldset-links.md`
+- `references/nested-fields.md` — document shapes and the zipping script for `nested` ECS fields
 - `references/cdr-field-requirements.md` — cloud security / CDR integrations only (`cloudsecurity_cdr` category)
 - `entity-mappings/references/entity-field-catalog.md` — ECS `entity.*` fields; entity/inventory data streams only
 - [ECS field reference](https://www.elastic.co/docs/reference/ecs/ecs-field-reference)
