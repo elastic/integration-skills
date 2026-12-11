@@ -1,0 +1,19 @@
+# Scenario: OOMKilled. The container allocates more memory than its 32Mi limit, is killed by the kernel and restarts (restarts climb, last termination reason OOMKilled).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-killed
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: oom-killed
+spec:
+  restartPolicy: Always
+  containers:
+    - name: c
+      image: busybox:1.36
+      command: ["sh", "-c", "x=$(head -c 60000000 /dev/zero | tr '\\0' a); sleep 5"]
+      resources:
+        requests: {cpu: 10m, memory: 16Mi}
+        limits: {memory: 32Mi}

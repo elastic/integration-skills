@@ -19,6 +19,7 @@
         "./skills/ingest-pipelines",
         "./skills/input-configurations",
         "./skills/integration-testing",
+        "./skills/k8s-otel-testing",
         "./skills/maintain-integration",
         "./skills/package-spec",
         "./skills/research-integration",

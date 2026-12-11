@@ -1,0 +1,17 @@
+# Scenario: CrashLoopBackOff. The container exits immediately, so the restart counter keeps growing
+# (the restart count keeps climbing; the pod has no limits on purpose).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crash-loop
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: crash-loop
+spec:
+  restartPolicy: Always
+  containers:
+    - name: c
+      image: busybox:1.36
+      command: ["sh", "-c", "echo boom; exit 1"]

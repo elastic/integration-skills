@@ -54,6 +54,7 @@ The following tools must be installed and available on `$PATH` for the agent wor
 | [stream](https://github.com/elastic/stream) | Mock service for testing integration scripts | `go install github.com/elastic/stream@latest` |
 | [mito](https://github.com/elastic/mito) | CEL debugging and playground tool for prototyping against live or mock data | `go install github.com/elastic/mito/cmd/mito@latest` |
 | [ceplx](https://github.com/efd6/ceplx) | CEL cyclomatic and cognitive complexity assessment tool | `go install github.com/efd6/ceplx/cmd/ceplx@latest` |
+| [kind](https://kind.sigs.k8s.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) | Local Kubernetes cluster and collector install. Only needed by `/k8s-otel-testing` | [Official docs](https://kind.sigs.k8s.io/docs/user/quick-start/) |
 | [kbdash](https://github.com/efd6/kbdash) | Extracts structured text descriptions from Kibana dashboard JSON for readable diffs | `go install github.com/efd6/kbdash@latest` |
 
 All Go tools require a working [Go](https://go.dev/dl/) installation with `$GOPATH/bin` on your `$PATH`.
@@ -212,6 +213,7 @@ In addition to the top-level skills, you can invoke any domain skill directly wh
 | `/input-configurations` | Input templates for all non-CEL input types: HTTPJSON, TCP/UDP, filestream/logfile, AWS S3, CloudWatch, Azure Blob/Event Hub, GCS, GCP Pub/Sub, HTTP Endpoint, journald, winlog, WebSocket (CEL routes to `/cel-programs`), plus Federated Identity (Cloud Connectors) for agentless AWS integrations |
 | `/package-spec` | Manifest rules, changelog schema, format version features, `var_groups` / `provider_permissions` |
 | `/integration-testing` | Pipeline testing, system testing, test fixture authoring |
+| `/k8s-otel-testing` | Guided end-to-end testing of `kubernetes_otel` on a local kind cluster with dummy workloads, and install of a patched package copy on Elastic Cloud |
 | `/elastic-package-cli` | `elastic-package` CLI usage and troubleshooting |
 | `/dashboard-guidelines` | Kibana dashboard authoring standards |
 | `/dashboard-review` | Kibana dashboard review procedures |

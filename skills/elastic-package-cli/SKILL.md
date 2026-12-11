@@ -25,6 +25,7 @@ Do not use this skill as the primary guide for:
 - ECS field design decisions (use an ECS-focused skill)
 - ingest processor design and parsing strategy (use an ingest-pipeline-focused skill)
 - package layout architecture (use a package-structure-focused skill)
+- end-to-end testing of a patched package on Elastic Cloud or a local kind cluster (`k8s-otel-testing`)
 
 ## Prerequisites
 
