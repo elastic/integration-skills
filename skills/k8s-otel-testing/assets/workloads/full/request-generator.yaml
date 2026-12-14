@@ -1,0 +1,29 @@
+# Scenario: generated traffic. A tiny loop calling the web Service about 5 times per second.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: request-generator
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: traffic
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: request-generator, k8s-otel-testing/tag: __TAG__}
+  template:
+    metadata:
+      labels:
+        app: request-generator
+        app.kubernetes.io/managed-by: k8s-otel-testing-skill
+        k8s-otel-testing/tag: __TAG__
+        scenario: traffic
+    spec:
+      containers:
+        - name: loop
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do wget -q -O /dev/null http://web || true; sleep 0.2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {cpu: 100m, memory: 32Mi}

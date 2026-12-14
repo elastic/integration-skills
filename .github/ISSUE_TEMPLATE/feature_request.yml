@@ -37,6 +37,7 @@ body:
         - /input-configurations
         - /package-spec
         - /integration-testing
+        - /k8s-otel-testing
         - /elastic-package-cli
         - /dashboard-guidelines
         - /dashboard-review

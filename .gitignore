@@ -7,3 +7,5 @@ __pycache__/
 .claude/
 .vscode/
 .cursor/
+# k8s-otel-testing skill: pasted Kibana onboarding command (contains the API key)
+onboarding.txt

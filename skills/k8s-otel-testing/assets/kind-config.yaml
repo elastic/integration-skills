@@ -1,0 +1,9 @@
+# Small multi-node kind cluster for testing the Kubernetes OTel dashboards.
+# One control plane and two workers give the node views more than one node to show
+# while staying light enough for a laptop. Use a single control-plane node on very small machines.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

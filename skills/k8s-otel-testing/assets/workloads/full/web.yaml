@@ -1,0 +1,61 @@
+# Scenario: a normal 3-replica Deployment behind a Service, plus an HPA on it.
+# Feeds the Workloads and Deployment Detail dashboards. The request generator (request-generator.yaml)
+# sends it steady traffic so CPU, memory and network panels move.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+    scenario: deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: web, k8s-otel-testing/tag: __TAG__}
+  template:
+    metadata:
+      labels:
+        app: web
+        app.kubernetes.io/managed-by: k8s-otel-testing-skill
+        k8s-otel-testing/tag: __TAG__
+        scenario: deployment
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports: [{containerPort: 80}]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+spec:
+  selector: {app: web, k8s-otel-testing/tag: __TAG__}
+  ports: [{port: 80, targetPort: 80}]
+---
+# kind has no metrics-server, so this HPA shows <unknown> targets; it still exists as an object
+# and appears in the HPA metrics. Install metrics-server yourself if you want it to scale.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+  namespace: __NAMESPACE__
+  labels:
+    app.kubernetes.io/managed-by: k8s-otel-testing-skill
+    k8s-otel-testing/tag: __TAG__
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+  minReplicas: 3
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 50}}

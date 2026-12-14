@@ -22,6 +22,7 @@ Do not use this skill as the primary guide for:
 - ingest pipeline processor design and architecture (`ingest-pipelines`)
 - CEL program development (`cel-programs`)
 - broad elastic-package command selection and stack lifecycle (`elastic-package-cli`)
+- end-to-end testing of a patched package on Elastic Cloud or a local kind cluster (`k8s-otel-testing`)
 
 ## Reference files — load the one that matches your test type
 

@@ -1,0 +1,6 @@
+# Single-node kind cluster (control plane only). Lighter than kind-config.yaml: use it for a second cluster
+# or on a small machine. The control-plane taint is removed by kind for single-node clusters, so pods schedule.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
