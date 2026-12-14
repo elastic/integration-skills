@@ -44,8 +44,9 @@ CEL programs return events to the agent via the `events` field. The shape of the
 ```
 {"events": {"error": {"code": "...", "id": "...", "message": "error text"}}, "want_more": false}
 ```
-- Cursor is deleted. The agent retries from the last known good cursor on the next evaluation.
-- Use for transient errors: HTTP 429, 500, 502, 503, network timeouts.
+- The cursor that this evaluation returned is dropped, and the input puts the last good cursor back ([`input.go` at v9.4.0](https://github.com/elastic/beats/blob/b988690b1bd5ae02f00c3facb413d4ee758563fe/x-pack/filebeat/input/cel/input.go#L566-L567), lines 566-567 and 717-718). The next evaluation starts from that cursor: nothing is reset and no collected position is lost.
+- The object is published as one event, the input logs it at ERROR and reports itself degraded.
+- Use when data was not collected: HTTP 429, 500, 502, 503, network timeouts, and errors the program cannot move past (rejected credentials, a refused request).
 
 **Array shape (advance semantics):**
 ```
@@ -58,7 +59,8 @@ Validation checks:
 - Verify the shape matches the intended recovery behavior.
 - If the integration has a terminate processor in the ingest pipeline for error events, the CEL program should use array shape so the event reaches the pipeline.
 - If the integration wants the agent to retry on transient errors (429, 500), use object shape.
-- A program that uses object shape for 4xx client errors (other than 429) is likely a bug -- client errors are not transient and will retry forever.
+- Object shape for a 4xx client error is not a finding by itself. The input reports the error and runs again at the next interval from the last good cursor, which is what a rejected credential needs. Flag it only when the program could move past the error (one bad record among many) and stops instead.
+- Flag array shape when its state carries a cursor that moves past data the request did not return: that data is skipped.
 - Check that `want_more` is set to `false` in error paths.
 
 ## secret_fields vs redact cross-check

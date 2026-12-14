@@ -116,7 +116,7 @@ processors:
 ### Key template fields
 
 - `resource.url` — base URL, often constructed from multiple vars (e.g., `{{url}}/api/v1/endpoint`)
-- `resource.headers` (ga 8.18.1) — static headers the same for every request (`Content-Type`, `Accept`, API version headers). Set here rather than in-program when headers never vary. Applied before auth headers.
+- `resource.headers` (from 8.19.0 and 9.0.1; in no 8.18 release) — static headers the same for every request (`Content-Type`, `Accept`, API version headers). Set here rather than in-program when headers never vary. Applied before auth headers.
 - `state:` — block where manifest vars are injected as CEL state; credentials and pagination settings go here
 - `redact.fields` — list state keys containing secrets to redact from debug logs
 - `max_executions` — override default 1000 for integrations with heavy pagination (e.g., 5000)
@@ -155,6 +155,10 @@ Declare `enable_request_tracer` in the data stream manifest, not at the input le
 
 - **Package-level** vars in the root `manifest.yml` under `policy_templates[].inputs[].vars`: shared across streams (e.g., `url`, auth credentials)
 - **Data-stream-level** vars in `data_stream/<stream>/manifest.yml` under `streams[].vars`: stream-specific (e.g., `interval`, `batch_size`, `initial_interval`)
+
+### Agentless deployment
+
+A policy template with a `cel` input must enable agentless (Elastic Managed) deployment. The block, the `release` and owner-team values, and the README wording are in `package-spec` -> `references/manifest-rules.md` -> **Agentless (Elastic Managed) deployment for API inputs**. Whether the stream's pipeline needs the `remove_agentless_tags` processor depends on the package's Kibana constraint, not on the CEL program; see `ingest-pipelines` -> "Opening processors for API inputs".
 
 ## Scope of the CEL program
 
@@ -199,16 +203,17 @@ For full code examples, optional-header syntax, and config-level auth scope deta
 ## State management rules
 
 1. **`state.url`** is populated from `resource.url` config; must be preserved in output or hardcoded
-2. **`cursor`** is the only state persisted across input restarts; store pagination positions and timestamps here
+2. **`cursor`** is the only state persisted across input restarts; store pagination positions and timestamps here. This includes mid-walk position: page tokens, offsets, next URLs, worklists, and "more pages pending" flags belong under `state.cursor.*`, not directly on `state`. A program that keeps `state.next_page.token` or `state.worklist` loses them on restart and re-walks the catalogue from the top (sentinel_one `threat_event` before 2.10.0, elastic/integrations#20022). Page tokens can expire, so store a non-expiring anchor (timestamp, last ID, worklist) next to the token and clear the token when the API rejects it. See `references/cel-pagination-patterns.md`, "Cursor placement".
 3. **`events`** array is removed after each evaluation; never rely on it in subsequent runs
 4. **`want_more: true`** triggers immediate re-evaluation, but only if `events` is non-empty. **Pagination continuation guardrail:** when a next-page cursor/token exists, always set `want_more: true` regardless of how many events were collected on the current page. Tying `want_more` to `size(events) > 0` stalls pagination silently — the next cursor is valid, and an empty `events` array is safe to emit. The correct pattern is `"want_more": next_cursor != ""`.
-5. **All other state keys** are retained within a session but lost on restart — use `state.with()` to propagate them automatically
+5. **All other state keys** are retained within a session but lost on restart — use `state.with()` to propagate them automatically. Treat anything outside `cursor` as a cache (auth tokens, derived config), never as position.
 6. **Numbers** are serialized as floats in state JSON; cast with `int()` when using as integers
 7. **Optional access** with `state.?cursor.last_timestamp.orValue(default)` prevents errors when cursor is absent
 8. **Secrets** — every sensitive field in `state` must have a corresponding `redact` entry. `state.secret` is always redacted automatically. When `secret_state` is available (v8.19.14 / v9.2.8 / v9.3.3 / v9.4.0), prefer it.
 9. **Cursor updates require a published event** — the input only persists cursor updates when at least one event is published. If a program updates the cursor but returns zero events, the cursor change is lost.
 10. **Do not duplicate request/response handling across branches** — when an initialization branch (cursor creation, subscription, token exchange) and a steady-state branch both need the same fetch logic, consolidate it. Two approaches: split the init into a separate evaluation via `want_more: true` (Technique 6 Variant A), or use an intermediate result map to unify the branches within one evaluation (Variant B). Both are valid — see `references/cel-code-style.md` Technique 6 and the init-then-steady-state pattern in `references/cel-pagination-patterns.md`.
-11. **Nesting depth** — `.as()` chain depth must not exceed 5 levels on any execution path. HTTP programs must target 2 levels inside `state.with()` (`resp` + `body`). Cursor defaults, window bounds, and page tokens must be extracted as pre-bindings *before* `state.with()`. Single-use values such as `int(state.batch_size)` must be inlined at the call site, not wrapped in `.as()`. Load `references/cel-code-style.md` for flattening techniques and before/after examples.
+11. **Full re-list streams need a bound.** If the API has no "updated since" filter and the program fetches the whole collection every interval (inventories, posture, feeds), every interval appends a complete copy. Such a stream must ship a `fingerprint → _id` processor in its pipeline and bounded retention for both deployment types (an ILM policy attached via `ilm_policy` for stateful stacks, and a `lifecycle.yml` for Serverless, where Fleet ignores ILM and applies `lifecycle.yml` instead), and its README must document the retention. Prefer a time watermark in `cursor` when the API supports one; a 24h interval does not substitute for a watermark (sentinel_one `threat_event` 2.10.0 → 2.11.1, elastic/integrations#20211).
+12. **Nesting depth** — `.as()` chain depth must not exceed 5 levels on any execution path. HTTP programs must target 2 levels inside `state.with()` (`resp` + `body`). Cursor defaults, window bounds, and page tokens must be extracted as pre-bindings *before* `state.with()`. Single-use values such as `int(state.batch_size)` must be inlined at the call site, not wrapped in `.as()`. Load `references/cel-code-style.md` for flattening techniques and before/after examples.
 
 ### Map merge and field removal
 
@@ -226,7 +231,7 @@ For full code examples, optional-header syntax, and config-level auth scope deta
 
 Every CEL program must handle HTTP errors. Two forms:
 
-- **Single-object error (retry):** `"events": {"error": {...}}` — logs at ERROR, sets degraded status, **deletes the cursor** so the next evaluation retries. Use when data was not collected.
+- **Single-object error (retry):** `"events": {"error": {...}}` — logs at ERROR, sets degraded status, and **does not update the cursor**: the input keeps the last good cursor, so the next evaluation retries from it. Use when data was not collected.
 - **Array error (advance):** `"events": [{"error": {...}}]` — cursor **is** updated. Use when the program should advance past the error. Requires a `terminate` processor in the ingest pipeline (ES 8.16.0+).
 
 Error message format: `"METHOD path: body-or-status"`. Code examples: `references/cel-idioms.md`.

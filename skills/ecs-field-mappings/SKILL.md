@@ -151,7 +151,7 @@ Groups do not need to be declared as `type: object` — defining a `group` with 
 
 `labels` is a core ECS object (`type: object`, `object_type: keyword`) designed for ad-hoc key-value metadata. Subkeys under `labels.*` do **not** require vendor namespacing — this is the one exception to the vendor-prefix rule.
 
-Use `labels.*` for simple keyword flags or integration-internal markers (e.g., `labels.is_ioc_transform_source`). Use the vendor namespace for structured or nested data from an upstream source.
+Use `labels.*` for simple keyword flags or integration-internal markers (e.g., `labels.is_ioc_transform_source`, which `ti_*` IOC transforms must set; see `review-integration/references/ti-transform-requirements.md`). Use the vendor namespace for structured or nested data from an upstream source.
 
 #### Flags vs structured data
 
@@ -500,9 +500,9 @@ Fix the root cause. Do not work around it by:
 - **ECS field defined without `external: ecs`** — descriptions and types diverge from ECS; always use `external: ecs` for ECS fields, with overrides as needed
 - **`metric_type` on non-numeric field** — lint error
 - **`geo.*` at document root** — unmapped; always nest under a parent entity
-- **`event.category` or `event.type` set as scalar** — must use `append` processor, not `set`
+- **`event.category` or `event.type` set as scalar** — ECS wants an array: use `append`, or `set` with a YAML list `value`
 - **`nested` ECS field mapped as parallel arrays** — `email.attachments`, `threat.enrichments`, and similar `nested` fields must be arrays of objects, not objects with parallel scalar arrays; see the *Nested (array-of-objects) ECS fields* section above
-- **`entity.attributes.*` / `entity.relationships.*` with `external: ecs` at `git@v9.3.0`** — these leaf fields do not exist at ECS v9.3.0 (`attributes` is a bare `object`; `entity_reference` fieldset is absent). They first appear at v9.4.0. Using `external: ecs` on them at `git@v9.3.0` causes `field is undefined` errors. Packages with entity data streams must pin `git@v9.5.0` in `_dev/build/build.yml` and match `ecs.version: 9.5.0` in the pipeline. See the `entity-mappings` skill.
+- **`entity.attributes.*` / `entity.relationships.*` with `external: ecs` at `git@v9.3.0`** — these leaf fields do not exist at ECS v9.3.0 (`attributes` is a bare `object`; `entity_reference` fieldset is absent). They first appear at v9.4.0. Using `external: ecs` on them at `git@v9.3.0` causes `field is undefined` errors. Packages with entity data streams must pin `git@v9.4.0` or higher in `_dev/build/build.yml` (`git@v9.5.0` is recommended for new packages) and set the pipeline `ecs.version` to match the pin. See the `entity-mappings` skill.
 
 ## Validation loop
 
