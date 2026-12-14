@@ -62,6 +62,10 @@ section in `../fields/rubric.md`.
   integration, which honors the `preserve_original_event` tag — so the
   package's toggle is NOT a no-op without an in-pipeline remove. Never ask
   for the processor to be added — its *presence* is the finding.
+- An empty value that a processor would write (a `set` with no
+  `ignore_empty_value`, an `uppercase` on a field that may be empty) when the
+  pipeline ends with a script that removes null and empty values. Read the end
+  of the pipeline first: the cleanup already removes them.
 - A missing collector-error `terminate` on an EXISTING pipeline. Flag it on
   a NEW CEL stream, and when sibling pipelines in the package already have
   it.
@@ -69,5 +73,8 @@ section in `../fields/rubric.md`.
   it on a NEW `cel` or `httpjson` stream only when the package enables
   agentless and `conditions.kibana.version` still matches a release without
   the Fleet fix elastic/kibana#230479 (below 8.18.5, 8.19.0–8.19.1,
-  9.0.0–9.0.4, or 9.1.0–9.1.1). On `^9.4.0`, absence is not a finding, and
-  presence on an existing package is not a finding either.
+  9.0.0–9.0.4, or 9.1.0–9.1.1). When the constraint admits only fixed
+  releases (`^9.4.0`, or `^8.19.2 || ^9.4.0`), absence is not a finding, and
+  presence on an existing package is not a finding either. A constraint of
+  `^8.19.0 || ^9.4.0` admits 8.19.0 and 8.19.1, so the processor is needed
+  there.

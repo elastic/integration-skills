@@ -40,7 +40,7 @@ These are the most common mistakes that cause compilation failures. See `referen
 
 **Simple requests** — use `get(url)` or `post(url, ct, body)`. These direct calls automatically pick up `auth.basic` and `auth.token` config. Use `request("METHOD", url).with({...}).do_request()` when additional headers beyond auth are needed, or for methods other than GET/POST/HEAD.
 
-**`resource.headers`** (ga 8.18.1) — static headers that are the same for every request (e.g. `Content-Type`, `Accept`, API version headers) can be set in the YAML config rather than in the CEL program. These are added before auth headers.
+**`resource.headers`** (from 8.19.0 and 9.0.1; in no 8.18 release) — static headers that are the same for every request (e.g. `Content-Type`, `Accept`, API version headers) can be set in the YAML config rather than in the CEL program. These are added before auth headers.
 
 **URL normalization** — use `trim_right("/")` to handle trailing slashes.
 
@@ -125,7 +125,7 @@ The alternative form uses `[{"message": "retry"}]` with `- drop_event.when.equal
 
 Two error event forms with distinct semantics:
 
-**Single-object error (retry):** `"events": {"error": {...}}` — the input logs at ERROR, sets degraded status, and **deletes the cursor** so the next evaluation retries. Use when data was not collected.
+**Single-object error (retry):** `"events": {"error": {...}}` — the input logs at ERROR, sets degraded status, and **does not update the cursor**: it keeps the last good cursor, so the next evaluation retries from it. Use when data was not collected.
 
 ```cel
 {

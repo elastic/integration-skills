@@ -152,10 +152,12 @@ change summary for each dashboard.
   dashboards should have a description and, with roughly 6 or more
   visualization panels, collapsible sections. Note their absence
   (LOW). Do not ask existing dashboards to be redesigned.
-- **Missing Kibana asset tags:** kbdash shows a `Tags:` section for
+- **Kibana asset tags:** kbdash shows a `Tags:` section for
   each dashboard (resolved from `kibana/tag/` when run on a package
-  directory). New content-pack dashboards are expected to carry
-  Kibana asset tags — note their absence (LOW).
+  directory). Do not flag a dashboard that carries no tags: Fleet tags
+  every asset it installs with `Managed` and the package's own tag
+  (`tagKibanaAssets` in Kibana's Fleet plugin). Flag only a reference
+  to a tag that the package does not ship.
 - **Navigation link completeness:** If a dashboard has a links panel,
   verify that every dashboard in the package has a corresponding
   entry. Run `kbdash <package-dir>` to see all dashboard titles

@@ -25,7 +25,7 @@ Always follow this convention. Do not use free-form names like `test1.log`.
 
 Good scenario names describe behavior:
 - `test-acme_firewall-event-successful-login-sample.log`
-- `test-acme_firewall-event-malformed-record-sample.log`
+- `test-acme_firewall-event-missing-optional-fields-sample.log`
 - `test-acme_firewall-traffic-dns-sample.log`
 
 ## Input types
@@ -254,12 +254,20 @@ When sample data is available, use it as the basis for pipeline test input files
 
 Use a minimal but representative set:
 - Happy path records (the normal case)
-- Malformed record handling (what happens with bad input)
+- Records of an unusual shape that the pipeline handles without an error: an absent or null field, an empty value, a value of another type where the pipeline guards for one
 - Empty input / drop-path behavior (events the pipeline intentionally discards)
 - Multiline cases (if the stream supports them)
 - Boundary values (large IDs, unicode text, optional fields)
 
 Prefer one scenario per file for clear diffs and easier failure diagnosis.
+
+### A pipeline test cannot cover a failure path
+
+`elastic-package test pipeline` fails a test when any output document has `error.message` (`unexpected pipeline error: ...`). The pipeline-level `on_failure` handler sets that field, and so does a `fail` processor. So a fixture that reaches a failure path can never be a passing test, and no test config option allows it; the only way around is to skip the whole test.
+
+- Do not add a fixture whose record makes a processor fail (a line that is not JSON for a `json` processor without `ignore_failure`, a date that no format matches, a `fail` condition).
+- A record that the pipeline is written to tolerate is fine: it leaves no `error.message`, and the fixture shows what the pipeline does with it.
+- To test a failure path, write a script test ([script-testing.md](script-testing.md)). It runs the input and the pipeline and asserts on the indexed document, `error.message` included.
 
 ## Reference package patterns
 

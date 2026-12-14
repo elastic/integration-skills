@@ -20,6 +20,7 @@ Full set as of v9.3.0: AWS, Collections, Crypto, Debug, File, Globals, HTTP, JSO
 - **Regexp** is conditional: only registered when the `regexp` config block is present in the integration config. If a CEL program uses `re_match`, `re_find`, etc., the integration must have a `regexp` config section.
 - **Globals** provides variables (`now`, `useragent`, `env`, `remaining_executions`), not functions. It is always registered.
 - **Coverage** and **Dump** appear in mito's extension list but are diagnostic/testing aids, not registered in the beats CEL input. Do not count them as available extensions.
+- **Send** is in mito's library from v1.0.0 and the beats CEL input does not register it. Do not count it as an available extension.
 - **Limit** registration changed at v9.3.0: registered via `LimitWithApply` instead of `Limit`, enabling in-evaluation rate limit updates. This is a behavioral change, not a new extension.
 
 ## Mito lib extensions by version
@@ -28,16 +29,16 @@ What exists in the mito library at each tagged version. This is distinct from wh
 
 | mito version | Extensions in lib |
 |-------------|-------------------|
-| v1.0.0 | Collections, Coverage, Crypto, Debug, Dump, File, Globals, HTTP, JSON, Limit, MIME, Regexp, Strings, Time, Try, XML |
+| v1.0.0 | Collections, Crypto, File, Globals, HTTP, JSON, Limit, MIME, Regexp, Send, Strings, Time, Try, XML |
 | v1.4.0 | (no new extensions) |
 | v1.5.0 | (no new extensions) |
-| v1.6.0 | (no new extensions) |
+| v1.6.0 | + Debug |
 | v1.7.0 | (no new extensions) |
 | v1.9.0 | (no new extensions) |
 | v1.10.0 | (no new extensions) |
 | v1.13.1 | (no new extensions) |
 | v1.15.0 | (no new extensions) |
-| v1.16.0 | + Printf |
+| v1.16.0 | + Coverage, Dump, Printf |
 | v1.17.0 | (no new extensions) |
 | v1.19.0 | (no new extensions) |
 | v1.21.0 | + AWS |
