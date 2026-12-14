@@ -57,14 +57,22 @@ mapping fields. If you are not sure, read that file first.
 
 **ECS v9.5.0 is the minimum for GenAI work.** Earlier releases have no `gen_ai` field set
 (below v9.1.0) or the old one (v9.1.0 – v9.4.0: `gen_ai.system`, `integer` counts, no content
-fields). Later additions (`gen_ai.conversation.id` on ECS `main`, the RFC 0060 fields) are not
-usable until an ECS release includes them. The matrix is in
-`references/genai-field-catalog.md`.
+fields). Six fields arrived in **v9.6.0** (released 2026-12-07): `gen_ai.conversation.id`
+(elastic/ecs#2697) and the RFC 0060 fields (elastic/ecs#2711: `gen_ai.tool.source.name` /
+`.type` / `.address`, `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`).
+They are usable only at a v9.6.0 pin. The matrix is in `references/genai-field-catalog.md`.
 
 **Pin rule:** packages with GenAI data streams must set `dependencies.ecs.reference:
 "git@v9.5.0"` (or newer) in `_dev/build/build.yml`, and set the matching `ecs.version` in
 their pipelines. Most in-scope packages are pinned lower today (`v8.11.0`, `v8.17.0`,
 `v9.3.0`); bumping the pin is part of the work.
+
+**v9.6.0 rule:** when a record's source carries a value for one of the six v9.6.0 fields (a real
+conversation, session or thread id; cache read or cache write token counts; the MCP server,
+gateway target or registry a tool came from), the package maps it and pins `git@v9.6.0`, with
+`ecs.version: "9.6.0"` in every pipeline. A package whose sources carry none of them stays at
+v9.5.0. Outside `gen_ai`, v9.6.0 only adds `service.namespace`, so the bump from v9.5.0 changes
+no existing mapping. Details: catalog, *Pin rule*.
 
 Three field-definition traps, each reproduced on Elasticsearch 9.5 (catalog, *Field definition
 rules*):
@@ -125,10 +133,9 @@ rules*):
 
 ## Open questions / deferred scope
 
-- **Fields ECS has not released** (`gen_ai.conversation.id`, the RFC 0060 fields
-  `gen_ai.tool.source.*` and `gen_ai.usage.cache_read.input_tokens` /
-  `cache_write.input_tokens`, and other OTel attributes such as reasoning token counts,
-  `gen_ai.agent.version` or `gen_ai.tool.description`): the source values stay in the vendor
+- **Fields ECS has not released** (OTel attributes such as reasoning token counts,
+  `gen_ai.agent.version` or `gen_ai.tool.description`; `gen_ai.conversation.id` and the RFC 0060
+  fields only below a v9.6.0 pin): the source values stay in the vendor
   namespace, and research still records them so that they can be moved once ECS adds the
   fields (catalog, *Source values with no ECS field*).
 - **Tool results on provider logs** (#22225 section 2) were an open question on 2026-11-20.

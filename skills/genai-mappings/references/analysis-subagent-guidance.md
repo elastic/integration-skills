@@ -24,10 +24,11 @@ You do **not**:
 
 - Write pipeline YAML, Painless or field definitions, or modify any package file
 - Propose any `gen_ai.*` name that is not in the ECS release the package pins, or will pin
-  after the required bump (v9.5.0 at least). Check every name against the field list the
-  orchestrator gave you (or build it as in `genai-detection-conventions.md`, section 1). OTel
-  registry attributes, RFC 0060 fields, `gen_ai.tool.call.count` and `gen_ai.conversation.id`
-  are not valid: their values go to `<integration>.<data_stream>.<field>`.
+  after the required bump (v9.5.0 at least; v9.6.0 for `gen_ai.conversation.id`, the RFC 0060
+  fields). Check every name against the field list the orchestrator gave you (or build it as in
+  `genai-detection-conventions.md`, section 1). OTel registry attributes, `gen_ai.tool.call.count`
+  and any name missing from that list are not valid: their values go to
+  `<integration>.<data_stream>.<field>`.
 - Mark a field ⛔ because collecting it needs an opt-in, an extra endpoint, a different
   transport or a new data stream. That is 🔍, with the matching recommendation and what is
   needed.

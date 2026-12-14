@@ -6,10 +6,12 @@ values live in `genai-field-catalog.md`, and the review checklist in
 only. General processor rules (tags, `on_failure`, error message format, `rename` vs `set`)
 come from `ingest-pipelines` and still apply.
 
-Aligned with: ECS v9.5.0 `gen_ai`, OTel GenAI semantic conventions JSON schemas.
+Aligned with: ECS v9.6.0 `gen_ai` (v9.5.0 for packages without v9.6.0 fields), OTel GenAI semantic conventions JSON schemas.
 
 Every snippet here was run through `_ingest/pipeline/_simulate` on Elasticsearch 9.5, and the
-output was indexed into an index mapped per the catalog's field definition rules.
+output was indexed into an index mapped per the catalog's field definition rules. The cache-count
+lines of *Token totals* were added for ECS v9.6.0 and only simulated (Elasticsearch 9.5.0,
+2026-12-12).
 
 ---
 
@@ -112,25 +114,48 @@ reasoning tokens. Copy the provider's total when it already includes them (OpenA
 ```yaml
 - script:
     tag: script_set_gen_ai_usage_input_tokens
-    description: Anthropic input_tokens excludes cached tokens; OTel requires the total.
+    description: >-
+      Anthropic input_tokens excludes cached tokens; OTel requires the total. The cache
+      counts also go to their own fields (ECS v9.6.0).
     lang: painless
     if: ctx._temp?.response?.usage?.input_tokens instanceof Number
     source: |
       def u = ctx._temp.response.usage;
-      long total = ((Number) u.input_tokens).longValue();
-      if (u.cache_read_input_tokens instanceof Number) { total += ((Number) u.cache_read_input_tokens).longValue(); }
-      if (u.cache_creation_input_tokens instanceof Number) { total += ((Number) u.cache_creation_input_tokens).longValue(); }
       ctx.gen_ai = ctx.gen_ai ?: new HashMap();
       ctx.gen_ai.usage = ctx.gen_ai.usage ?: new HashMap();
+      long total = ((Number) u.input_tokens).longValue();
+      if (u.cache_read_input_tokens instanceof Number) {
+        long n = ((Number) u.cache_read_input_tokens).longValue();
+        total += n;
+        ctx.gen_ai.usage.cache_read = ['input_tokens': n];
+      }
+      if (u.cache_creation_input_tokens instanceof Number) {
+        long n = ((Number) u.cache_creation_input_tokens).longValue();
+        total += n;
+        ctx.gen_ai.usage.cache_write = ['input_tokens': n];
+      }
       ctx.gen_ai.usage.input_tokens = total;
+```
+
+When the provider's total already includes the cached tokens (OpenAI, Gemini), copy the cached
+count without adding it again:
+
+```yaml
+- set:
+    tag: set_gen_ai_usage_cache_read_input_tokens
+    field: gen_ai.usage.cache_read.input_tokens
+    copy_from: _temp.response.usage.prompt_tokens_details.cached_tokens
+    ignore_empty_value: true
+    if: ctx._temp?.response?.usage?.prompt_tokens_details?.cached_tokens instanceof Number
 ```
 
 Gemini: `output_tokens = candidatesTokenCount + thoughtsTokenCount`. Usage reports split by
 token kind: sum all input kinds for `input_tokens`.
 
-ECS has no field for the separate cache and reasoning counts. Keep them in the vendor
-namespace under their source names (`<integration>.<data_stream>.cache_read_input_tokens`), and
-make sure they are copied there before `_temp` is removed.
+The two cache fields are in ECS v9.6.0, so a package that writes them pins `git@v9.6.0`
+(catalog, *v9.6.0 rule*). Keep a vendor cache field that the package already publishes. ECS has
+no field for the reasoning count: keep it in the vendor namespace under its source name, and
+make sure it is copied there before `_temp` is removed.
 
 ---
 
@@ -467,8 +492,9 @@ Arguments and results need a script:
 Use the same script for `gen_ai.tool.call.arguments`.
 
 When a gateway prefixes the tool name with its target (`<target>___<tool>`), split it:
-`gen_ai.tool.name` gets `<tool>`, and the target stays in the vendor namespace until
-`gen_ai.tool.source.*` is released. When a product hides the real tool name behind a
+`gen_ai.tool.name` gets `<tool>`. When the record names the target, it goes to
+`gen_ai.tool.source.name` with `gen_ai.tool.source.type: gateway_target` (ECS v9.6.0), and it
+also stays in the vendor namespace (conventions section 4, *Tool source*). When a product hides the real tool name behind a
 placeholder (for example `mcp_tool`), resolve the real name from the tool parameters before
 setting `gen_ai.tool.name`, and keep the placeholder in the vendor namespace.
 

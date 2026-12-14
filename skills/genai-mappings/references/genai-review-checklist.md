@@ -44,7 +44,7 @@ concern value precision at MEDIUM.
 - [ ] `gen_ai.response.finish_reasons` / `request.stop_sequences` / `request.encoding_formats` defined with `external: ecs` -- **HIGH** (documents rejected)
 - [ ] `flattened` `gen_ai.*` field without `ignore_above` -- **HIGH** (documents rejected on long content)
 - [ ] A scalar can reach a `flattened` field (plain-string system prompt, unparsed JSON string) -- **HIGH**
-- [ ] Field under `gen_ai.*` (or any ECS field set) that is not in the pinned ECS release, including OTel registry attributes and `gen_ai.conversation.id` -- **HIGH** on new fields; **LOW** for pre-existing ones in unchanged streams
+- [ ] Field under `gen_ai.*` (or any ECS field set) that is not in the pinned ECS release, including OTel registry attributes, and `gen_ai.conversation.id` or the RFC 0060 fields at a pin below v9.6.0 -- **HIGH** on new fields; **LOW** for pre-existing ones in unchanged streams
 - [ ] `gen_ai.system` emitted on a stream pinned at v9.5.0+ -- **MEDIUM**
 - [ ] `gen_ai.provider.name` value not an OTel well-known value when one exists -- **MEDIUM**
 - [ ] `constant_keyword` provider on a stream that can be served by several providers -- **MEDIUM**
@@ -55,6 +55,9 @@ concern value precision at MEDIUM.
 - [ ] `gen_ai.tool.call.arguments` holding product metadata instead of the tool input -- **MEDIUM**
 - [ ] `gen_ai.operation.name: execute_tool` on a record where the tool did not run (rejected decision, or a call requested in a provider log), or `event.category` set from a call requested in a provider log -- **LOW**
 - [ ] Source field available in fixtures or vendor docs that maps to a `gen_ai.*` field but is not mapped -- **MEDIUM** (state the source field)
+- [ ] Source carries a conversation id, cache read or write counts, or a tool source, and the package does not map them to the v9.6.0 fields (with the `git@v9.6.0` pin) -- **MEDIUM** (state the source field; the fix includes the pin)
+- [ ] Pin raised to v9.6.0 with no v9.6.0 field mapped -- **LOW**
+- [ ] `gen_ai.conversation.id` filled from a generated UUID, trace id, request id or content hash -- **HIGH**
 - [ ] Content is only collected after a vendor-side opt-in and the README does not say how to enable it -- **MEDIUM**
 - [ ] `flattened` value that can nest deeper than 20 levels with no depth cap (deep tool schemas, tool inputs or results, raw copies that existing packages still keep under `preserve_duplicate_custom_fields`) -- **HIGH** (documents rejected)
 - [ ] Removal or rename of a published field with no deprecation release before it, or with no check of the rules and ML jobs that read it -- **HIGH**

@@ -134,7 +134,7 @@ before relying on it. A missing row means that you need to look it up, not that 
 | `tool.name` / `tool.call.id` | | `choices[].message.tool_calls[].function.name` / `.id` |
 | `usage.input_tokens` | | `usage.prompt_tokens` (already includes cached) |
 | `usage.output_tokens` | | `usage.completion_tokens` (already includes reasoning) |
-| vendor namespace (cached count) | | `usage.prompt_tokens_details.cached_tokens` |
+| `usage.cache_read.input_tokens` (v9.6.0) | | `usage.prompt_tokens_details.cached_tokens` (already inside `prompt_tokens`: copy, don't add) |
 | vendor namespace (reasoning count) | | `usage.completion_tokens_details.reasoning_tokens` |
 
 Tool results are `role: tool` messages with `tool_call_id` in the **next** request.
@@ -152,9 +152,11 @@ Tool results are `role: tool` messages with `tool_call_id` in the **next** reque
 | `tool.definitions` | `tools[]` |
 | `tool.name` / `tool.call.id` / `tool.call.arguments` | `output[type=function_call]` `name` / `call_id` / `arguments` (JSON string) |
 | `response.finish_reasons` | the provider value, verbatim: `incomplete_details.reason` when the response is incomplete, else `status` (`completed`, `failed`, `cancelled`); the normalized value goes to the output message `finish_reason` (pipeline patterns, *Other formats*) |
-| `usage.*` | `usage.input_tokens` (includes cached), `usage.output_tokens` (includes reasoning), `usage.input_tokens_details.cached_tokens`, `usage.output_tokens_details.reasoning_tokens` |
+| `usage.*` | `usage.input_tokens` (includes cached), `usage.output_tokens` (includes reasoning) |
+| `usage.cache_read.input_tokens` (v9.6.0) | `usage.input_tokens_details.cached_tokens` |
+| vendor namespace (reasoning count) | `usage.output_tokens_details.reasoning_tokens` |
 | vendor namespace (previous response) | `previous_response_id` |
-| vendor namespace (conversation; `gen_ai.conversation.id` once ECS releases it) | `conversation.id` when the response belongs to a conversation |
+| `conversation.id` (v9.6.0) | `conversation.id` when the response belongs to a conversation (`previous_response_id` is not a conversation id) |
 
 ### Anthropic Messages (also Bedrock InvokeModel for Claude, Anthropic Compliance API bodies)
 
@@ -175,7 +177,8 @@ Tool results are `role: tool` messages with `tool_call_id` in the **next** reque
 | `tool.name` / `tool.call.id` / `tool.call.arguments` | | `content[type=tool_use]` `name` / `id` / `input` |
 | `usage.input_tokens` | | **`input_tokens + cache_read_input_tokens + cache_creation_input_tokens`** |
 | `usage.output_tokens` | | `output_tokens` (already includes thinking tokens) |
-| vendor namespace (cache counts) | | `cache_read_input_tokens`, `cache_creation_input_tokens` |
+| `usage.cache_read.input_tokens` (v9.6.0) | | `cache_read_input_tokens` |
+| `usage.cache_write.input_tokens` (v9.6.0) | | `cache_creation_input_tokens` (the total, not the `cache_creation` breakdown by TTL) |
 | vendor namespace (thinking count) | | `usage.output_tokens_details.thinking_tokens` |
 
 The API version is sent in the `anthropic-version` header, which usually isn't in the logged
@@ -204,7 +207,8 @@ body. The parameters that can appear depend on it.
 | `tool.definitions` | `toolConfig.tools[].toolSpec` (`name`, `description`, `inputSchema.json`) |
 | `output.messages` | `output.message` (`content[]`: `text`, `toolUse` → `tool_call`, `reasoningContent.reasoningText.text` → `reasoning`) |
 | `response.finish_reasons` | `stopReason` (`end_turn`, `tool_use`, `max_tokens`, `stop_sequence`, `guardrail_intervened`, `content_filtered`) |
-| `usage.*` | `usage.inputTokens`, `outputTokens`, `cacheReadInputTokens`, `cacheWriteInputTokens`. Check whether `inputTokens` includes the cache counts for the model; if not, sum. |
+| `usage.*` | `usage.inputTokens`, `outputTokens`. Check whether `inputTokens` includes the cache counts for the model; if not, sum. |
+| `usage.cache_read.input_tokens` / `cache_write.input_tokens` (v9.6.0) | `usage.cacheReadInputTokens` / `usage.cacheWriteInputTokens` |
 
 ### Gemini / Vertex AI `generateContent`
 
@@ -228,7 +232,8 @@ The BigQuery export of Vertex AI request-response logging stores the same object
 | `tool.name` / `tool.call.arguments` | `functionCall.name` / `functionCall.args` (`functionCall.id` when present) |
 | `usage.input_tokens` | `usageMetadata.promptTokenCount` (includes `cachedContentTokenCount`) |
 | `usage.output_tokens` | `usageMetadata.candidatesTokenCount` **+ `thoughtsTokenCount`**: Gemini reports thoughts separately |
-| vendor namespace (cache / reasoning counts) | `cachedContentTokenCount` / `thoughtsTokenCount` |
+| `usage.cache_read.input_tokens` (v9.6.0) | `usageMetadata.cachedContentTokenCount` (already inside `promptTokenCount`: copy, don't add) |
+| vendor namespace (reasoning count) | `thoughtsTokenCount` |
 
 ### OTel-native product telemetry (Claude Code, Codex, agent SDKs)
 
@@ -247,8 +252,10 @@ map one-to-one. For each product:
    `tool_input`) from **product metadata about the call** (for example `tool_parameters`,
    which holds things like MCP server and tool names or a command summary). Only the input
    goes to `gen_ai.tool.call.arguments`. Metadata stays in the vendor namespace or feeds
-   other fields (`gen_ai.tool.name` for MCP tools).
+   other fields (`gen_ai.tool.name` for MCP tools, `gen_ai.tool.source.*` for the MCP server).
 7. Check where every signal lands (*Where each signal lands* above), especially span events.
+   Product session ids are candidates for `gen_ai.conversation.id`: check that the id names one
+   conversation and is stable across its records (step 1's docs say what a session is).
 8. If the backend can't be told apart per record, see the provider fallback in the catalog.
 
 **OTel-native data streams** (`input: otelcol`, OTel-native schema): span and log attributes
@@ -276,7 +283,7 @@ processor or field definition. For these streams:
 | `usage.input_tokens` | sum of all input token kinds in the bucket (uncached + cache read + cache write) |
 | `usage.output_tokens` | output tokens of the bucket |
 | `token.type` | on rows split by token kind: input kinds → `input`, output kinds → `output` |
-| vendor namespace (cache counts) | the cache read / write kinds |
+| `usage.cache_read.input_tokens` / `cache_write.input_tokens` (v9.6.0) | the cache read / write kinds of the bucket. On rows split by token kind, a cache row also has `token.type: input` |
 
 Rows aggregate many requests. Message-level fields, `response.id` and `request.*` parameters do
 not exist here and are ⛔ with that reason.
@@ -294,7 +301,7 @@ doc URL or a fixture.
 | `operation.name` | Which field names the operation or endpoint? Does every value map to an OTel well-known value? Which values don't? |
 | `request.model` / `response.model` | Is there a requested model **and** a serving model? Is the request value a deployment, alias, profile or ARN? |
 | `response.id` | Is there a completion/message id, distinct from a request or trace id? |
-| conversation id (vendor namespace until ECS releases `gen_ai.conversation.id`) | Is there a real session, thread or conversation id? Is it stable across the records of one conversation? |
+| `conversation.id` (v9.6.0) | Is there a real session, thread or conversation id? Is it stable across the records of one conversation? Is it the product's own id, not a trace, request or generated id? |
 | `request.*` parameters | Is the request body available (layers 2 and 3)? Which parameters does the API accept, **in which API versions**? (Any accepted parameter is available when the caller sets it.) |
 | `output.type` | Does the request specify a response format or modality? |
 | `input.messages` | Where is the chat history? Is it the full history or only the last turn? Which opt-in enables it? Size limits? |
@@ -310,7 +317,7 @@ doc URL or a fixture.
 | `tool.type` | Does the source say where the tool runs (client function, agent-side extension, datastore)? Which native tool types occur (built-in, server, MCP, retrieval)? |
 | `agent.id` / `name` / `description` | Is there a hosted agent resource with a stable id? |
 | `user.name` | Which identity field is stable across sessions? Does any form of it (an assumed-role session, a per-invocation token) change per session? |
-| tool source (vendor namespace until ECS releases `gen_ai.tool.source.*`) | Does the record name the MCP server, gateway target or registry the tool came from? |
+| `tool.source.*` (v9.6.0) | Does the record name the MCP server, gateway target or registry the tool came from? Its URL? |
 
 ### Adjacent ECS fields
 

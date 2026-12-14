@@ -310,7 +310,7 @@ Status key: ✅ sent by default · 🔄 derived/transformed · 🔍 obtainable b
 
 | Source field | Custom field candidate | Notes |
 |-------------|------------------------|-------|
-| <e.g., cache_read_input_tokens> | `<package_name>.<datastream_name>.<field>` | <e.g., OpenTelemetry has an attribute for it; ECS does not> |
+| <e.g., reasoning_tokens> | `<package_name>.<datastream_name>.<field>` | <e.g., OpenTelemetry has an attribute for it; ECS does not> |
 
 See `genai-mapping-analysis.md` for the full per-field analysis and `references/genai-coverage.md` for the raw source findings.
 

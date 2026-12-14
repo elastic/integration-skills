@@ -181,7 +181,8 @@ custom fields.
 - Ensure `_dev/build/build.yml` exists at the package root with
   `dependencies.ecs.reference: "git@v9.3.0"` for standard streams, or `"git@v9.5.0"` for
   entity data streams (those with `event.kind: asset`) and GenAI data streams (`gen_ai.*`
-  fields). The orchestrator will specify which to use. Do not change an existing pin without being told to.
+  fields), or `"git@v9.6.0"` when a GenAI stream maps `gen_ai.conversation.id`, the cache
+  read/write token counts or `gen_ai.tool.source.*`. The orchestrator will specify which to use. Do not change an existing pin without being told to.
 - Follow the field mapping guidance from the `ecs-field-mappings` skill
 
 ### 5. Create test fixtures

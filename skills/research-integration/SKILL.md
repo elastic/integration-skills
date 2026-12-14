@@ -303,7 +303,7 @@ The goal is that no source field that could feed a `gen_ai.*` field is missed. I
 
 - Describe the data; do not design the pipeline or field definitions.
 - **Implementation complexity is not a reason to exclude a GenAI field from scope.** If collecting a field requires a vendor-side opt-in, another endpoint or transport, or a new data stream, document what is needed and who controls it. Only report a field as unavailable when the source provably cannot provide it.
-- **Do not invent `gen_ai.*` field names.** Only fields in a released ECS version are valid (the current set is ECS v9.5.0). OpenTelemetry GenAI attributes that ECS has not adopted (cache and reasoning token counts, agent version, …) and `gen_ai.conversation.id` (only on ECS `main`) are **not** valid: flag those source values as custom field candidates under `<integration_name>.<datastream_name>.<field_name>`, using the source's own field name.
+- **Do not invent `gen_ai.*` field names.** Only fields in a released ECS version are valid (the current set is ECS v9.6.0; v9.5.0 is the minimum pin, and `gen_ai.conversation.id`, the cache read/write token counts and `gen_ai.tool.source.*` need v9.6.0). OpenTelemetry GenAI attributes that ECS has not adopted (reasoning token counts, agent version, …) are **not** valid: flag those source values as custom field candidates under `<integration_name>.<datastream_name>.<field_name>`, using the source's own field name.
 - Write findings to `references/genai-coverage.md` with one section per GenAI-classified stream, including a content-capture settings table.
 - Return a concise inline summary listing each stream's kind, record types, content-capture settings, and the most important fields that need an opt-in or another endpoint.
 
@@ -474,9 +474,10 @@ After the research brief and all companion artifacts are written, generate a sta
   - **Good:** "The API returns `role` as a string — a candidate for `user.roles` (an array of user role objects, may need splitting)."
   - **Bad:** "Use a `foreach` processor over `role.split(',')` to populate `user.roles`."
 - **Do not invent `gen_ai.*` field names.** In the GenAI field coverage (Track G and Phase 4 step 6), only propose `gen_ai.*` fields defined in a released ECS version. The OpenTelemetry GenAI conventions define more attributes than ECS; they are not ECS fields, and ECS may adopt them later under another name or type.
-  - **Good:** "`usage.cache_read_input_tokens` has no ECS field → `anthropic.messages.cache_read_input_tokens` (custom field)."
-  - **Bad:** "`usage.cache_read_input_tokens` → `gen_ai.usage.cache_read.input_tokens` (OpenTelemetry attribute)."
-  - **Good:** "`session.id` identifies the conversation; ECS has `gen_ai.conversation.id` only on `main`, so → `claude_code.events.session_id` (custom field) until it is released."
+  - **Good:** "`usage.output_tokens_details.thinking_tokens` has no ECS field → `anthropic.messages.thinking_tokens` (custom field)."
+  - **Bad:** "`usage.output_tokens_details.thinking_tokens` → `gen_ai.usage.reasoning.output_tokens` (OpenTelemetry attribute)."
+  - **Good:** "`usage.cache_read_input_tokens` → `gen_ai.usage.cache_read.input_tokens` (ECS v9.6.0: the package needs the `git@v9.6.0` pin)."
+  - **Good:** "`session.id` identifies one conversation → candidate for `gen_ai.conversation.id` (ECS v9.6.0)."
 - **Do not prescribe GenAI field mapping or pipeline implementation details in Track G or Phase 4 step 6.** Describe where each value is and in what form (string, object, array, JSON in a string); the `genai-mappings` and `ingest-pipelines` skills decide how to map it.
   - **Good:** "For Claude models, the response body is an object in `output.outputBodyJson`; its `content[]` holds `text`, `thinking` and `tool_use` blocks."
   - **Bad:** "Add a Painless script that builds `gen_ai.output.messages` from `output.outputBodyJson.content`."

@@ -31,7 +31,7 @@ the catalog's rule 3, checked mechanically:
 ```bash
 # Tag from _dev/build/build.yml (dependencies.ecs.reference: git@v9.5.0 -> v9.5.0)
 ECS=~/.elastic-package/cache/fields/ecs/v9.5.0/ecs_nested.yml
-grep -E '^    gen_ai\.[a-z0-9_.]+:$' "$ECS" | tr -d ' :' | sort -u    # 32 fields at v9.5.0
+grep -E '^    gen_ai\.[a-z0-9_.]+:$' "$ECS" | tr -d ' :' | sort -u    # 32 fields at v9.5.0, 38 at v9.6.0
 # The cache exists once elastic-package has built a package at that pin. Without it:
 # curl -s https://raw.githubusercontent.com/elastic/ecs/v9.5.0/generated/ecs/ecs_nested.yml
 ```
@@ -41,14 +41,19 @@ name a report proposes, must be in that list. Anything else goes to
 `<integration>.<data_stream>.<field>`. In a gap report, a name outside the list is ⚠️ if the
 package already writes it, and never a recommendation.
 
-### Fields to wait for
+### Fields that need the v9.6.0 pin
 
-`gen_ai.tool.source.*`, `gen_ai.usage.cache_read.input_tokens` and
-`gen_ai.usage.cache_write.input_tokens` (RFC 0060) and `gen_ai.conversation.id` (ECS `main`)
-are accepted for ECS but not in a release. Their values stay in a vendor field under the
-source's name, for example the gateway target in `aws.bedrock_agentcore.gateway.target` or
-`aws_bedrock.invocation.usage.cache_read_input_tokens`. The catalog's *Source values with no
-ECS field* section has the list and what to do when an ECS release ships them.
+`gen_ai.conversation.id`, `gen_ai.usage.cache_read.input_tokens`,
+`gen_ai.usage.cache_write.input_tokens` and `gen_ai.tool.source.name` / `.type` / `.address`
+are in ECS v9.6.0 and nowhere below it. When the source has a value for one of them, the
+package maps it and pins `git@v9.6.0` (catalog, *v9.6.0 rule*). Vendor fields that already hold
+the value stay (for example `aws_bedrock.invocation.usage.cache_read_input_tokens`): the ECS
+field is a copy, and removing the vendor field is Breaking (section 9).
+
+The conversation id must be a real id the source gives to one conversation, session or thread
+(OpenAI Responses `conversation.id`, a ChatGPT Enterprise conversation id, an agent runtime
+session id), stable across its records. Never a generated UUID, a trace or request id, or a
+content hash.
 
 Never a field, in ECS or elsewhere:
 
@@ -151,13 +156,25 @@ keep it in the vendor namespace.
 
 **Platform-prefixed tool names.** Gateways that expose tools as `<target>___<tool>` (AgentCore
 gateway) split the prefix off: `gen_ai.tool.name` is `<tool>`, and the target is the tool
-source (RFC 0060, elastic/ecs#2711). When the record also names the target by id (the AgentCore
-routing line's `from target <id>`), that id is the future `gen_ai.tool.source.name`, as in
-RFC 0060's AgentCore example, with `gen_ai.tool.source.type: gateway_target`. A record with
-only the prefix leaves the future source unset; the prefix stays in the vendor tool name. Until
-`gen_ai.tool.source.*` is released, the target stays in the vendor namespace, and the full
-prefixed name stays in the vendor tool-name field: it is the name the model saw, which joins
-the call to the model's `tool_call` part.
+source. When the record names the target by id (the AgentCore routing line's
+`from target <id>`), that id is `gen_ai.tool.source.name`, with
+`gen_ai.tool.source.type: gateway_target`, as in RFC 0060's AgentCore example (ECS v9.6.0, so
+the package pins `git@v9.6.0`). A record with only the prefix leaves `gen_ai.tool.source.*`
+unset. The target also stays in the vendor namespace, and the full prefixed name stays in the
+vendor tool-name field: it is the name the model saw, which joins the call to the model's
+`tool_call` part.
+
+**Tool source.** Set `gen_ai.tool.source.*` (v9.6.0) only from what the record says:
+
+| The record names | `gen_ai.tool.source.type` | `gen_ai.tool.source.name` | `gen_ai.tool.source.address` |
+|---|---|---|---|
+| an MCP server (for example in Claude Code `tool_parameters`, or a ChatGPT Enterprise MCP connector record, when the record names the server) | `mcp_server` | the server name | the server URL, when logged |
+| a gateway target | `gateway_target` | the target id or name | the target URL, when logged |
+| a tool registry entry | `registry` | the registry id | |
+
+Do not infer `inline` for function tools on provider logs, and do not set `.name` for `inline`
+tools. `gen_ai.tool.source.type` says where a tool was offered from; `gen_ai.tool.type` says how
+it runs (section 8). The two vary independently.
 
 ### One record per invocation (option B): provider logs
 

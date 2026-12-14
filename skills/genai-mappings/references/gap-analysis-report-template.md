@@ -117,17 +117,28 @@ Every `gen_ai.*` name the package defines or writes that is not in ECS {{PIN}}.
 |---|---|---|---|
 | `gen_ai.system` | yes | `gen_ai.provider.name` | Deprecate in the next minor, remove in the next major |
 
+## ECS v9.6.0 fields
+
+The source values that map to fields only ECS v9.6.0 has (catalog, *v9.6.0 rule*). Any 🔍 row
+here makes the report recommend the `git@v9.6.0` pin. Status as in the field tables, plus ⛔
+the source does not send it.
+
+| Field | Stream | Source | Status | Change |
+|---|---|---|---|---|
+| `gen_ai.conversation.id` | | real conversation, session or thread id | | |
+| `gen_ai.usage.cache_read.input_tokens` | | e.g. `usage.cache_read_input_tokens` | | |
+| `gen_ai.usage.cache_write.input_tokens` | | e.g. `usage.cache_creation_input_tokens` | | |
+| `gen_ai.tool.source.name` / `.type` / `.address` | | MCP server, gateway target, registry | | |
+
 ## Values with no ECS field
 
 Kept in the vendor namespace. Never mapped to a `gen_ai.*` name until a released ECS version
 defines it. Status: ✅ the package already keeps it in the vendor field, 🔍 it does not yet
 (with the recommendation), ⛔ the source does not send it.
 
-| Value | Stream | Source | Vendor field | Status | ECS field once released |
+| Value | Stream | Source | Vendor field | Status | OTel attribute (reference) |
 |---|---|---|---|---|---|
-| cache read tokens | | `usage.cache_read_input_tokens` | `<integration>.<stream>.cache_read_input_tokens` | | `gen_ai.usage.cache_read.input_tokens` (RFC 0060: wait for an ECS release) |
-| tool source | | gateway target | `<integration>.<stream>.target` | | `gen_ai.tool.source.*` (RFC 0060: wait for an ECS release) |
-| session id | | `session.id` | `<integration>.<stream>.session_id` | | `gen_ai.conversation.id` (ECS `main`) |
+| reasoning tokens | | `usage.output_tokens_details.reasoning_tokens` | `<integration>.<stream>.reasoning_tokens` | | `gen_ai.usage.reasoning.output_tokens` |
 
 ## Adjacent ECS fields
 
@@ -148,7 +159,8 @@ One row per Breaking row above (workflow Phase 5b).
 
 - **Next minor (additive):** [every New and Additive row, the deprecations]
 - **Next major (breaking):** [every Breaking row]
-- **Waiting for ECS:** [RFC 0060 fields and any other pending field]
+- **ECS pin:** [`git@v9.5.0`, or `git@v9.6.0` when any v9.6.0 field is mapped; the bump goes in the next minor]
+- **Waiting for ECS:** [values in *Values with no ECS field*]
 
 ## Differences from the tracking issue and reference tables
 

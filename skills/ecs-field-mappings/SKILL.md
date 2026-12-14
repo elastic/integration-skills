@@ -288,7 +288,7 @@ See the `ingest-pipelines` skill → `references/processor-cookbook.md` for the 
 
 **`entity`** (beta; leaf fields require ECS `v9.4.0+`) — nested under: `user.entity`, `host.entity`, `service.entity`, `cloud.entity`, `orchestrator.entity`, root `entity`, `entity.target`. Never invent `device.entity.*` — not a valid parent. For entity data streams (i.e. those with `event.kind: asset`), see the `entity-mappings` skill for the full field catalog, pipeline patterns, and ECS availability matrix.
 
-**`gen_ai`** (beta; current field set requires ECS `v9.5.0+`) — root field set for GenAI operations: model calls, agent and tool executions, token usage. Only fields defined in the pinned ECS release; never OpenTelemetry attributes that ECS has not adopted. For GenAI data streams, see the `genai-mappings` skill for the field catalog, values, message shapes and pipeline patterns.
+**`gen_ai`** (beta; current field set requires ECS `v9.5.0+`; `conversation.id`, `usage.cache_read.input_tokens`, `usage.cache_write.input_tokens` and `tool.source.*` require `v9.6.0`) — root field set for GenAI operations: model calls, agent and tool executions, token usage. Only fields defined in the pinned ECS release; never OpenTelemetry attributes that ECS has not adopted. For GenAI data streams, see the `genai-mappings` skill for the field catalog, values, message shapes and pipeline patterns.
 
 ### Nested (array-of-objects) ECS fields
 
@@ -507,7 +507,7 @@ Fix the root cause. Do not work around it by:
 - **`event.category` or `event.type` set as scalar** — must use `append` processor, not `set`
 - **`nested` ECS field mapped as parallel arrays** — `email.attachments`, `threat.enrichments`, and similar `nested` fields must be arrays of objects, not objects with parallel scalar arrays; see the *Nested (array-of-objects) ECS fields* section above
 - **`entity.attributes.*` / `entity.relationships.*` with `external: ecs` at `git@v9.3.0`** — these leaf fields do not exist at ECS v9.3.0 (`attributes` is a bare `object`; `entity_reference` fieldset is absent). They first appear at v9.4.0. Using `external: ecs` on them at `git@v9.3.0` causes `field is undefined` errors. Packages with entity data streams must pin `git@v9.5.0` in `_dev/build/build.yml` and match `ecs.version: 9.5.0` in the pipeline. See the `entity-mappings` skill.
-- **`gen_ai.provider.name`, `gen_ai.input.messages` and the other v9.5.0 `gen_ai` fields with `external: ecs` below `git@v9.5.0`** — they fail with `field definition not found in schema`; older pins only have `gen_ai.system` (removed in v9.5.0). Packages with GenAI data streams must pin `git@v9.5.0` and match `ecs.version: 9.5.0`. See the `genai-mappings` skill.
+- **`gen_ai.provider.name`, `gen_ai.input.messages` and the other v9.5.0 `gen_ai` fields with `external: ecs` below `git@v9.5.0`** — they fail with `field definition not found in schema`; older pins only have `gen_ai.system` (removed in v9.5.0). Packages with GenAI data streams must pin `git@v9.5.0` and match `ecs.version: 9.5.0`, or `git@v9.6.0` / `9.6.0` when they map one of the v9.6.0 `gen_ai` fields. See the `genai-mappings` skill.
 - **`flattened` `gen_ai.*` fields without `ignore_above`** — a leaf longer than 32766 bytes (a long prompt or response) rejects the whole document, and Fleet adds no default. Add `ignore_above: 8191` to `gen_ai.input.messages`, `output.messages`, `system_instructions`, `tool.definitions`, `tool.call.arguments` and `tool.call.result`.
 
 ## Validation loop

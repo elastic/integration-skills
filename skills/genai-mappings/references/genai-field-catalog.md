@@ -2,7 +2,7 @@
 
 Single source of truth for `gen_ai.*` field mapping in Elastic integrations.
 
-Aligned with: ECS v9.5.0 `gen_ai` field set (all fields `level: extended`, beta). Values and
+Aligned with: ECS v9.6.0 `gen_ai` field set, 38 fields (all `level: extended`, beta). v9.5.0 (32 fields) is the minimum pin. Values and
 message shapes come from the OpenTelemetry GenAI semantic conventions
 ([open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai)).
 OTel is **not** a source of field names: only fields in a released ECS version are used.
@@ -15,14 +15,16 @@ decide which fields apply, how to define them, and what values they take.
 
 ## ECS availability matrix
 
-| Field group | v9.1.0 – v9.4.0 | v9.5.0 | ECS `main` |
+| Field group | v9.1.0 – v9.4.0 | v9.5.0 | v9.6.0 (latest) |
 |---|---|---|---|
 | `gen_ai.system` | ✅ | ❌ removed | ❌ |
 | `gen_ai.provider.name` | ❌ | ✅ | ✅ |
 | `request.*`, `response.*`, `operation.name`, `output.type`, `agent.*`, `tool.name`, `tool.type`, `tool.call.id`, `token.type`, `usage.*` | ✅ (counts typed `integer`) | ✅ (counts typed `long`) | ✅ |
 | `input.messages`, `output.messages`, `system_instructions`, `tool.definitions`, `tool.call.arguments`, `tool.call.result` (`flattened`) | ❌ | ✅ | ✅ |
-| `gen_ai.conversation.id` | ❌ | ❌ | ✅ (unreleased, do not use yet) |
-| `tool.source.*`, `usage.cache_read.input_tokens`, `usage.cache_write.input_tokens` | ❌ | ❌ | accepted in RFC 0060 (elastic/ecs#2711); wait for an ECS release |
+| `gen_ai.conversation.id` (elastic/ecs#2697, merged 2026-09-21) | ❌ | ❌ | ✅ |
+| `tool.source.name`, `tool.source.type`, `tool.source.address`, `usage.cache_read.input_tokens`, `usage.cache_write.input_tokens` (RFC 0060, elastic/ecs#2711) | ❌ | ❌ | ✅ |
+
+`gen_ai.token.type` also lost its OTel match marker in v9.6.0 (ECS still lists it as ECS-only).
 
 The authoritative list is the pinned release's `ecs_nested.yml`. Check every name against it
 (`genai-detection-conventions.md`, section 1) rather than against this table or OTel.
@@ -33,11 +35,39 @@ added in v9.5.0 fails the build with `field definition not found in schema`, and
 `gen_ai.request.seed`, `gen_ai.request.choice.count` and `gen_ai.usage.*` resolve to
 `integer`, not `long`. To list the fields at any tag, see *How to refresh this file*.
 
+**v9.6.0 rule:** when a record's source carries a value for one of the six v9.6.0 fields, map
+it and pin `git@v9.6.0`, with `ecs.version: "9.6.0"` in every pipeline of the package (the pin
+is package-wide):
+
+| Source value | Field |
+|---|---|
+| a real conversation, session or thread id, stable across the records of one conversation | `gen_ai.conversation.id` |
+| input tokens read from a provider cache | `gen_ai.usage.cache_read.input_tokens` |
+| input tokens written to a provider cache | `gen_ai.usage.cache_write.input_tokens` |
+| the MCP server, gateway target or registry a tool came from | `gen_ai.tool.source.name` / `.type` / `.address` |
+
+- A package whose sources carry none of these stays at v9.5.0. Do not bump the pin without a
+  value to map.
+- The bump from v9.5.0 is additive: outside `gen_ai`, v9.6.0 only adds `service.namespace` and
+  changes descriptions and OTel metadata. No existing field changes type.
+- At a pin below v9.6.0, `external: ecs` on these fields fails the build, and a local
+  definition breaks rule 3. Either way the fix is the v9.6.0 pin.
+- A package that already publishes one of these names as a local field bumps the pin and
+  switches the definition to `external: ecs`. Same name and type: No change. A local type other
+  than ECS's is a type change (conventions section 9). On `main` (2026-12-12): `claude_code`
+  and `claude_cowork` `events` define `gen_ai.usage.cache_read.input_tokens` (`long`), and
+  `lite_llm` `spend_tracking` defines it and `gen_ai.conversation.id` (`keyword`): all match.
+- `gen_ai.usage.cache_creation.input_tokens` (`claude_code`, `claude_cowork`) is not an ECS
+  name. Add `gen_ai.usage.cache_write.input_tokens` with the same value and deprecate the old
+  field (rule 6). Renaming it in one step breaks a published field.
+- An existing vendor field that holds the same value stays, and the ECS field is a copy
+  (*Vendor fields that were copied to `gen_ai.*`*).
+
 ---
 
 ## Field reference
 
-Types are as published in ECS v9.5.0. The **Define as** column is what to put in the
+Types are as published in ECS v9.5.0 and v9.6.0. Rows marked *v9.6.0* need that pin. The **Define as** column is what to put in the
 package's field files (see *Field definition rules* below for why some differ from ECS).
 
 ### Identity of the operation
@@ -49,6 +79,7 @@ package's field files (see *Field definition rules* below for why some differ fr
 | `gen_ai.request.model` | keyword | `external: ecs` | The name of the GenAI model a request is being made to. | `gpt-4` | The exact name requested, as sent. For a fine-tuned or deployment-aliased model, use the most specific name available. Keyword scalar, never an object (`gen_ai.request.model.id` is wrong). |
 | `gen_ai.response.model` | keyword | `external: ecs` | The name of the model that generated the response. | `gpt-4-0613` | Only from the response, or from a source field documented as the serving model. Do not copy `request.model` into it unless the source documents that its single model field is both. |
 | `gen_ai.response.id` | keyword | `external: ecs` | The unique identifier for the completion. | `chatcmpl-123` | The provider's completion/message id (`chatcmpl-…`, `msg_…`, `resp_…`). A provider request id (`req_…`) is acceptable only when no completion id exists; say so in the pipeline `description`. |
+| `gen_ai.conversation.id` | keyword | `external: ecs` (*v9.6.0*) | The unique identifier for a conversation (session, thread). | `conv_5j66UpCpwteGg4YSxUnt7lPY` | Only a real session, thread or conversation id from the source, stable across the records of one conversation. A generated UUID, trace id or content hash **must not** be used as a fallback. |
 | `gen_ai.output.type` | keyword | `external: ecs` | The content type **requested by the client**. | `text` | Values: `text`, `json`, `image`, `speech`. Set it from the request (for example `response_format`), not from what came back. |
 
 ### Request parameters
@@ -76,7 +107,9 @@ fill a provider default.
 | `gen_ai.response.finish_reasons` | nested ⚠ | **local `type: keyword`** | Reasons the model stopped, one per generation received. | `["stop", "length"]` | Array of strings, same order as choices/candidates; a single string indexes the same and is not a finding. Keep the **provider's values verbatim** (`end_turn`, `tool_calls`, `STOP`): detections compare them (elastic/integrations#20738). Normalized values belong in each output message's `finish_reason`. |
 | `gen_ai.usage.input_tokens` | long | `external: ecs` | Tokens used in the input (prompt). | `100` | OTel: **must include cached tokens**. Where the provider reports them separately (Anthropic), sum them. See the pipeline patterns. |
 | `gen_ai.usage.output_tokens` | long | `external: ecs` | Tokens used in the response (completion). | `180` | OTel: reasoning tokens SHOULD be included. Where the provider reports them separately from the output count, sum them (check each API in `genai-source-discovery.md`). |
-| `gen_ai.token.type` | keyword | `external: ecs` | The type of token being counted. | `input` | Only on records that count **one** token type (metric/cost rows broken down by type). Values `input`, `output`. Keep the vendor's finer value (`cache_read_input_tokens`) in the vendor namespace. |
+| `gen_ai.token.type` | keyword | `external: ecs` | The type of token being counted. | `input` | Only on records that count **one** token type (metric/cost rows broken down by type). Values `input`, `output`: cache kinds are `input`. Keep the vendor's finer value (`cache_read_input_tokens`) in the vendor namespace. |
+| `gen_ai.usage.cache_read.input_tokens` | long | `external: ecs` (*v9.6.0*) | Input tokens served from a provider-managed cache. | `1024` | OTel: SHOULD be included in `gen_ai.usage.input_tokens`. Sources: OpenAI `prompt_tokens_details.cached_tokens`, Anthropic `cache_read_input_tokens`, Gemini `cachedContentTokenCount`, Bedrock `cacheReadInputTokens`. Keep the vendor field too. |
+| `gen_ai.usage.cache_write.input_tokens` | long | `external: ecs` (*v9.6.0*) | Input tokens written to a provider-managed cache. | `2048` | OTel: SHOULD be included in `gen_ai.usage.input_tokens`. Sources: Anthropic `cache_creation_input_tokens`, Bedrock `cacheWriteInputTokens`. |
 
 ### Content fields (`flattened`)
 
@@ -108,6 +141,9 @@ in `gen_ai.input.messages`. Only a separate field (Anthropic `system`, Gemini
 | `gen_ai.tool.name` | keyword | `external: ecs` | Name of the tool used by the agent. | `Flights` | Resolve the real tool name. If the source uses a placeholder such as `mcp_tool`, take the name from the tool parameters. |
 | `gen_ai.tool.type` | keyword | `external: ecs` | Type of the tool. | `function` | Values: `function` (client-side, model generates arguments, client runs it), `extension` (agent-side, calls external APIs; MCP and server-side tools), `datastore` (retrieval/knowledge). Infer only when the source's semantics make it unambiguous, and say why in the pipeline `description`. Native-to-OTel table: `genai-detection-conventions.md`, section 8. On records with several calls, an array aligned with `gen_ai.tool.name`. |
 | `gen_ai.tool.call.id` | keyword | `external: ecs` | The tool call identifier. | `call_mszuSIzqtI65i1wAUOE8w5H4` | |
+| `gen_ai.tool.source.name` | keyword | `external: ecs` (*v9.6.0*) | Name of the source the tool came from (MCP server name, gateway target, registry id). | `github` | Where the tool was offered from, not the tool itself (`gen_ai.tool.name`). Unset for `inline` tools. |
+| `gen_ai.tool.source.type` | keyword | `external: ecs` (*v9.6.0*) | Type of the source the tool came from. | `mcp_server` | Values: `mcp_server`, `gateway_target`, `registry`, `inline`. Independent of `gen_ai.tool.type`: a `function` tool can come from a `gateway_target`, an `extension` tool from an `mcp_server`. |
+| `gen_ai.tool.source.address` | keyword | `external: ecs` (*v9.6.0*) | Address of the source, when it is addressable. | `https://api.githubcopilot.com/mcp/` | For example the URL of an MCP server. |
 
 **Requested vs executed.** A permission or decision record (a tool call that was approved or
 rejected) describes a tool call but not its execution. Set `gen_ai.tool.*` on it, but set
@@ -262,23 +298,20 @@ an attribute it may change its name or type, and a package that guessed would th
 with ECS.
 
 Keep these values in the vendor namespace, under the source's own name:
-`<integration>.<data_stream>.<source_field>` (for example
-`anthropic.messages.usage.cache_read_input_tokens`). Don't rename them to look like the OTel
-key. When an ECS release ships the field, bump the pin and copy the vendor value to it with
-`external: ecs` in the next minor (that is additive).
+`<integration>.<data_stream>.<source_field>` (for example the reasoning token count under the
+name the source gives it). Don't rename them to look like the OTel key. When an ECS release
+ships the field, bump the pin and copy the vendor value to it with `external: ecs` in the next
+minor (that is additive).
 
 Research still records these values: they are data the integration should keep, and they show
-what will be mappable once ECS catches up. The first four rows are accepted for ECS but not in
-a release (latest release: v9.5.0): RFC 0060 (elastic/ecs#2711) was merged on 2026-11-05, and
-`gen_ai.conversation.id` is on ECS `main` (elastic/ecs#2697). Gap reports list them as "wait
-for an ECS release". The other rows are OTel attributes that sources often provide:
+what will be mappable once ECS catches up. The conversation id, the cache counts and the tool
+source are no longer here: they are in ECS v9.6.0 (released 2026-12-07; elastic/ecs#2697 and
+RFC 0060, elastic/ecs#2711), so a source that has them is mapped under the *v9.6.0 rule*. The
+rows below are OTel attributes that no ECS release has (checked at v9.6.0, 2026-12-12), and that
+sources often provide:
 
 | OTel attribute (reference only) | Typical source |
 |---|---|
-| `gen_ai.usage.cache_read.input_tokens` (RFC 0060) | OpenAI `prompt_tokens_details.cached_tokens`, Anthropic `cache_read_input_tokens`, Gemini `cachedContentTokenCount`, Bedrock `cacheReadInputTokens` |
-| `gen_ai.usage.cache_write.input_tokens` (RFC 0060) | Anthropic `cache_creation_input_tokens`, Bedrock `cacheWriteInputTokens` |
-| `gen_ai.tool.source.name` / `.type` / `.address` (RFC 0060) | MCP server, gateway target, tool registry |
-| `gen_ai.conversation.id` (ECS `main`) | A real session, thread or conversation id in the source. A generated UUID, trace id or content hash **must not** be used as a fallback, now or once the field is released. |
 | `gen_ai.usage.reasoning.output_tokens` | OpenAI `reasoning_tokens`, Anthropic `thinking_tokens`, Gemini `thoughtsTokenCount` |
 | `gen_ai.request.stream` | `stream` request flag |
 | `gen_ai.request.reasoning.level` | OpenAI `reasoning.effort`, Anthropic `output_config.effort` |
@@ -355,8 +388,8 @@ within the limit unchanged. The processor is in the pipeline patterns (*Flattene
 
 ### Rule 3 — no field that isn't in a released ECS version
 
-Do not define `gen_ai.conversation.id`, OTel-only attributes, or any other name that is not in
-the pinned ECS release, not even locally with `type: keyword` (*Source values with no ECS
+Do not define OTel-only attributes, `gen_ai.conversation.id` or the RFC 0060 fields below a
+v9.6.0 pin, or any other name that is not in the pinned ECS release, not even locally with `type: keyword` (*Source values with no ECS
 field*). Rules 1 and 2 are different: they change how an **ECS-defined** field is mapped, not
 which fields exist.
 
@@ -408,7 +441,8 @@ item of the review checklist below.
 | `gen_ai.usage.prompt_tokens` / `completion_tokens` | Old OTel names, not ECS | `gen_ai.usage.input_tokens` / `output_tokens` |
 | `gen_ai.request.model.id`, `.version`, `.instructions` | `gen_ai.request.model` is a keyword, not an object | `gen_ai.request.model`, `gen_ai.system_instructions` |
 | Invented `gen_ai.*` (`gen_ai.threat.*`, `gen_ai.policy.*`, `gen_ai.user.id`, `gen_ai.guardrail_id`) | Not ECS | Vendor namespace, or the proper ECS field set (`user.*`, `rule.*`) |
-| OTel or unreleased names under `gen_ai.*` (`gen_ai.usage.cache_read.input_tokens` in `lite_llm`, `gen_ai.usage.cache_creation.input_tokens`, a local `gen_ai.conversation.id`, `gen_ai.tool.call.count`) | Not in a released ECS. ECS may adopt them under another name or type. | Vendor namespace, under the source's name (rule 3) |
+| OTel or unreleased names under `gen_ai.*` (`gen_ai.usage.cache_creation.input_tokens` in `claude_code` and `claude_cowork`, `gen_ai.usage.reasoning.output_tokens`, `gen_ai.tool.call.count`) | Not in a released ECS. ECS may adopt them under another name or type. | Vendor namespace, under the source's name (rule 3). A cache creation count goes to `gen_ai.usage.cache_write.input_tokens` (v9.6.0 rule); a published `cache_creation` field is deprecated, not renamed (rule 6) |
+| A v9.6.0 field (`gen_ai.conversation.id`, `gen_ai.usage.cache_read.input_tokens`, `cache_write.input_tokens`, `gen_ai.tool.source.*`) defined locally or written below a v9.6.0 pin | Not in the pinned release | Pin `git@v9.6.0` and define it with `external: ecs` (*v9.6.0 rule*) |
 
 ---
 
@@ -432,6 +466,6 @@ curl -s https://raw.githubusercontent.com/open-telemetry/semantic-conventions-ge
 ```
 
 Update the `Aligned with:` line and the availability matrix whenever ECS ships a new `gen_ai`
-change. Check whether elastic/ecs#2560 is fixed (rule 1), and whether `gen_ai.conversation.id`,
-the RFC 0060 fields or any attribute in *Source values with no ECS field* has been released. Move released ones into
+change. Check whether elastic/ecs#2560 is fixed (rule 1), and whether any attribute in *Source
+values with no ECS field* has been released (the last such check: v9.6.0, 2026-12-12). Move released ones into
 the field tables.

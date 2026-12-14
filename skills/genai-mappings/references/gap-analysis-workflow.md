@@ -97,7 +97,9 @@ Every *Breaking* row goes through Phase 5b.
 4. Note the ECS pin (`_dev/build/build.yml`) and the pipeline `ecs.version`. List the `gen_ai`
    fields of that release (`genai-detection-conventions.md`, section 1). Use this list, not the
    catalog or OTel, to decide whether a `gen_ai.*` name may exist. If the pin is below
-   `v9.5.0`, list the v9.5.0 fields too: the report recommends the bump.
+   `v9.5.0`, list the v9.5.0 fields too: the report recommends the bump. List the six v9.6.0
+   fields as well (catalog, *v9.6.0 rule*): if the source has a value for any of them, the
+   report recommends `git@v9.6.0`.
 5. Note the package version and the latest commit that touched it. Basis `main` cites it. If
    the checkout is not the released state (an open PR branch, an unreleased changelog entry),
    also locate the last released version (`git show origin/main:packages/<pkg>/...`, or the
@@ -157,11 +159,13 @@ Read `genai-field-catalog.md` and `genai-detection-conventions.md`. For each in-
   `system_instructions`, `tool.definitions`
 - Agent and tool: `agent.id`, `agent.name`, `agent.description`, `tool.name`, `tool.type`,
   `tool.call.id`, `tool.call.arguments`, `tool.call.result`
-- No ECS field yet (vendor namespace): conversation or session id, cache read and cache write
-  token counts, reasoning token count, tool source, and any other value in the catalog's
+- ECS v9.6.0 fields: conversation id, cache read and cache write token counts, tool source.
+  When the source has one, it is a row in the report's *ECS v9.6.0 fields* table, and the report
+  recommends `git@v9.6.0`. A package without any of them stays at v9.5.0.
+- No ECS field (vendor namespace): reasoning token count and any other value in the catalog's
   *Source values with no ECS field* table that the source provides. Record where the value is
-  and the vendor field that holds it (or should). Never propose a `gen_ai.*` name for them; the
-  report lists the RFC 0060 ones as "wait for an ECS release".
+  and the vendor field that holds it (or should). Never propose a `gen_ai.*` name that is not
+  in a released ECS.
 - Fields outside the pinned ECS: every `gen_ai.*` name the package defines or writes that is
   not in the Phase 0 list (`gen_ai.system`, `gen_ai.prompt`, `gen_ai.request.model.*`, …) gets
   a row: ⚠️, Change *Breaking* (removed in the next major after deprecation), and where its
