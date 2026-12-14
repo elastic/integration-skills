@@ -91,9 +91,9 @@ need.
    `references/common-input-patterns.md` (tags, processors passthrough,
    `forwarded`/`publisher_pipeline.disable_host` coupling, variable
    conventions) **and** the type-specific guide for the input type
-   (`references/tcp-guide.md`, `references/udp-guide.md`,
-   `references/http-endpoint-guide.md`, `references/filestream-guide.md`,
-   `references/logfile-guide.md`, `references/gcp-pubsub-guide.md`, etc.).
+   (`references/tcp-udp-guide.md`, `references/http-endpoint-guide.md`,
+   `references/filestream-logfile-guide.md`,
+   `references/gcp-pubsub-guide.md`, etc.).
    Load only the guide(s) for the input type(s) the data stream uses.
 
 3. **`create-integration` skill** — read `references/scaffold-commands.md`

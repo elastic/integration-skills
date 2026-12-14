@@ -117,8 +117,8 @@ process:
    - A list of files you wrote, with their paths and a one-line description
      of each
    - Guidance on which files to read and when (e.g., "read
-     `references/field-schema-analysis.md` for the complete field inventory
-     when building the pipeline")
+     `research_results/<subject>/references/field-schema-analysis.md` for the
+     complete field inventory when building the pipeline")
 3. The summary should be **self-contained enough** that the orchestrator can
    synthesize the research brief without reading every file, but **reference
    the files** for full detail.

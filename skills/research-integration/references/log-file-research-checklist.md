@@ -132,7 +132,7 @@ For each event type (or for common fields shared across types):
   - Maximal message (all fields populated)
   - Error/failure events
   - Events with special characters (Unicode, quotes in values)
-- [ ] **All samples saved** to `references/sample-events/` with descriptive filenames
+- [ ] **All samples saved** to `research_results/<product_slug>/references/sample-events/` with descriptive filenames
 
 ## Platform-specific considerations
 

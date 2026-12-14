@@ -7,3 +7,5 @@ __pycache__/
 .claude/
 .vscode/
 .cursor/
+# Downloaded by scripts/ci/elastic_package.py for `make lint`.
+.cache/
