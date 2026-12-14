@@ -9,7 +9,7 @@
 #   collector.sh uninstall [--delete-namespace] [--include-adopted] --yes
 #
 # Reads from .env: ELASTIC_OTLP_ENDPOINT, ELASTIC_OTLP_API_KEY, STACK_VERSION or EDOT_VALUES_URL,
-# KUBE_STACK_CHART_VERSION, optional ONBOARDING_ID, KUBE_CONTEXT. The API key goes into a Kubernetes
+# KUBE_STACK_CHART_VERSION, KUBE_CONTEXT. The API key goes into a Kubernetes
 # secret through a temporary mode-600 file, never through the command line.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -90,13 +90,6 @@ case "$CMD" in
           --values "$URL" --version "$KUBE_STACK_CHART_VERSION")
     args+=(--set "clusterName=$CLUSTER_NAME")
     note "k8s.cluster.name will be '$CLUSTER_NAME' (chart value clusterName)"
-    if [ -n "${ONBOARDING_ID:-}" ]; then
-      args+=(--set 'collectors.daemon.config.processors.resource\/onboarding_id.attributes[0].action=upsert'
-             --set 'collectors.daemon.config.processors.resource\/onboarding_id.attributes[0].key=onboarding.id'
-             --set "collectors.daemon.config.processors.resource\\/onboarding_id.attributes[0].value=$ONBOARDING_ID"
-             --set 'collectors.daemon.config.service.pipelines.logs\/node.processors[9]=resource/onboarding_id'
-             --set 'collectors.daemon.config.service.pipelines.metrics\/node\/otel.processors[9]=resource/onboarding_id')
-    fi
     run helm --kube-context "$KUBE_CONTEXT" "${args[@]}"
     if [ "$DRY_RUN" != 1 ]; then
       if [ "$adopted" = 0 ]; then

@@ -9,7 +9,7 @@ Copy `assets/env.example` to `.env` in the directory you run the scripts from, `
 | `KIBANA_URL` | package install, API checks | Elastic Cloud console, deployment or project, "Kibana" endpoint (`https://<id>.kb.<region>.<provider>.elastic-cloud.com`) |
 | `ELASTICSEARCH_URL` | data checks, elastic-package | The Elasticsearch API endpoint (`.es.` host). Leave empty to derive it from `KIBANA_URL`. The `.ingest.` address is the OTLP intake, **not** the Elasticsearch API |
 | `ELASTIC_API_KEY` | Kibana + ES APIs | Kibana > Stack Management > API keys, with privileges to install packages and read `metrics-*` |
-| `ELASTIC_OTLP_ENDPOINT`, `ELASTIC_OTLP_API_KEY` | collector | The onboarding flow (Kibana > Add data > Kubernetes - OpenTelemetry). Easiest: save the whole command into `onboarding.txt` (git-ignored) and run `python3 scripts/parse_onboarding.py onboarding.txt --delete-source`; it fills these, plus `STACK_VERSION`, `KUBE_STACK_CHART_VERSION`, `EDOT_VALUES_URL`, `ONBOARDING_ID` |
+| `ELASTIC_OTLP_ENDPOINT`, `ELASTIC_OTLP_API_KEY` | collector | The onboarding flow (Kibana > Add data > Kubernetes - OpenTelemetry). Easiest: save the whole command into `onboarding.txt` (git-ignored) and run `python3 scripts/parse_onboarding.py onboarding.txt --delete-source`; it fills these, plus `STACK_VERSION`, `KUBE_STACK_CHART_VERSION`, `EDOT_VALUES_URL` |
 | `STACK_VERSION` | collector | Picks the `values.yaml` tag, for example `9.5.7` |
 | `KUBE_STACK_CHART_VERSION` | collector | Default `0.16.0`, as in the onboarding command |
 | `KIND_CLUSTER_NAME`, `KUBE_CONTEXT` | cluster | Defaults `k8s-otel-test` and `kind-k8s-otel-test` |

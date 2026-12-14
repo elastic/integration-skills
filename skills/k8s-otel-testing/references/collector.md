@@ -1,6 +1,6 @@
 # Collector (onboarding flow)
 
-Kibana's "Kubernetes - OpenTelemetry" onboarding page gives a command that: creates namespace `opentelemetry-operator-system`, creates secret `elastic-secret-otel` (`elastic_otlp_endpoint`, `elastic_api_key`), adds the `open-telemetry` helm repo and runs `helm upgrade --install opentelemetry-kube-stack open-telemetry/opentelemetry-kube-stack --version <chart> --values <values.yaml for the stack version>`, optionally with onboarding-id `--set` lines. `scripts/collector.sh install` does exactly that from `.env`, with the key passed through a temporary mode-600 file.
+Kibana's "Kubernetes - OpenTelemetry" onboarding page gives a command that: creates namespace `opentelemetry-operator-system`, creates secret `elastic-secret-otel` (`elastic_otlp_endpoint`, `elastic_api_key`), adds the `open-telemetry` helm repo and runs `helm upgrade --install opentelemetry-kube-stack open-telemetry/opentelemetry-kube-stack --version <chart> --values <values.yaml for the stack version>`. `scripts/collector.sh install` does exactly that from `.env`, with the key passed through a temporary mode-600 file.
 
 Explain what gets deployed: an operator, a **daemon** collector on every node (kubelet stats, logs), a **cluster-stats** collector (Kubernetes object state) and a **gateway** collector that sends to Elastic.
 

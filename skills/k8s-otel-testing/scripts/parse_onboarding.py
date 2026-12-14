@@ -8,7 +8,7 @@ The user saves the command shown by Kibana's Kubernetes OTel onboarding (the blo
     parse_onboarding.py FILE [--env-file .env] [--dry-run] [--delete-source]
 
 Sets ELASTIC_OTLP_ENDPOINT, ELASTIC_OTLP_API_KEY, KUBE_STACK_CHART_VERSION, EDOT_VALUES_URL,
-STACK_VERSION and ONBOARDING_ID (when present). Only masked values are printed. .env is written mode 600.
+and STACK_VERSION. Only masked values are printed. .env is written mode 600.
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ import sys
 
 def mask(name, v):
     if "KEY" in name:
-        return v[:3] + "…" + "(%d chars)" % len(v)
+        return "****"   # full replacement, same as elastic_api.mask and lib.sh redact
     if "ENDPOINT" in name:
         return re.sub(r"^(https?://)[^.]{3}[^.]*", r"\1***", v)
     return v
@@ -48,7 +48,6 @@ def main():
         "ELASTIC_OTLP_API_KEY": first(r"elastic_api_key=([^\s\\]+)", text),
         "KUBE_STACK_CHART_VERSION": first(r"--version[ =]+['\"]?([0-9][^\s\\'\"]*)", text),
         "EDOT_VALUES_URL": first(r"--values\s+['\"]?([^\s'\"]+)", text),
-        "ONBOARDING_ID": first(r"onboarding_id\.attributes\[0\]\.value=([^\s\\]+)", text),
     }
     url = found["EDOT_VALUES_URL"] or ""
     found["STACK_VERSION"] = first(r"/tags/v([0-9][^/]*)/", url)
