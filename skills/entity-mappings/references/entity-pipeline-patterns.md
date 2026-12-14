@@ -251,7 +251,7 @@ polled the API and produced this snapshot — not when the entity was created or
 ### What to flag
 
 - [ ] `event.kind` set to `event` or `state` instead of `asset` on entity data stream -- **HIGH**
-- [ ] `event.category` / `event.type` set with `set` instead of `append` (they are arrays) -- **HIGH**
+- [ ] `event.category` / `event.type` (arrays) written by a `set` with a scalar value, or by a `set` that overwrites a value written earlier -- **HIGH**; a `set` with a list value on a field nothing earlier writes is **LOW** at most
 - [ ] `event.outcome` set on entity snapshot (no outcome applies to an inventory cycle) -- **MEDIUM**
 - [ ] `entity.id` not mirroring the dedicated fieldset id (`user.id`, `host.id`) -- **HIGH**
 - [ ] Boolean coercion missing — vendor string `"true"` written directly to a boolean ECS attribute -- **MEDIUM**

@@ -26,7 +26,7 @@ For multi-version or environment variants:
 | `service` | Maps test case to deploy service name |
 | `service_notify_signal` | Signal used when service config reload is needed |
 | `vars` | Package-level vars for integration policy |
-| `data_stream.vars` | Stream-level vars (e.g. `paths`, `hosts`, `listen_port`) |
+| `data_stream.vars` | Stream-level vars (e.g. `paths`, `hosts`, `listen_port`). From elastic-package v0.121.0 also applied to an input-level or package-level var of the same name; `vars` wins |
 | `assert.hit_count` | Expected number of indexed events/documents |
 
 Available placeholders in config files:

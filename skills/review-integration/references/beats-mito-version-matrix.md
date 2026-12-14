@@ -2,6 +2,8 @@
 
 Generated from the beats repo `go.mod` at each release tag. Use this table to find the first beats release shipping a given mito version.
 
+A release line does not always move forward with the lines before it: every 9.2 release ships mito v1.22.x, while 8.19 moved to v1.23.x in its patch releases. Read the row of every release that a version constraint admits, not only the row of its lowest release.
+
 | beats | mito |
 | ----- | ---- |
 | v8.6.0 | v0.0.0-20221025013803-2ab0322317ce |
@@ -85,6 +87,18 @@ Generated from the beats repo `go.mod` at each release tag. Use this table to fi
 | v8.19.12 | v1.23.1 |
 | v8.19.13 | v1.23.1 |
 | v8.19.14 | v1.23.1 |
+| v8.19.15 | v1.23.2 |
+| v8.19.16 | v1.23.2 |
+| v8.19.17 | v1.23.2 |
+| v8.19.18 | v1.23.2 |
+| v8.19.19 | v1.23.2 |
+| v8.19.20 | v1.23.2 |
+| v8.19.21 | v1.23.2 |
+| v8.19.22 | v1.23.2 |
+| v8.19.23 | v1.23.2 |
+| v8.19.24 | v1.23.2 |
+| v8.19.25 | v1.23.2 |
+| v8.19.26 | v1.23.2 |
 | v9.0.0 | v1.17.0 |
 | v9.0.1 | v1.19.0 |
 | v9.0.2 | v1.19.0 |
@@ -105,18 +119,49 @@ Generated from the beats repo `go.mod` at each release tag. Use this table to fi
 | v9.1.8 | v1.22.0 |
 | v9.1.9 | v1.22.0 |
 | v9.1.10 | v1.22.0 |
-| v9.2.0 | v1.23.0 |
-| v9.2.1 | v1.23.0 |
-| v9.2.2 | v1.23.0 |
-| v9.2.3 | v1.23.0 |
-| v9.2.4 | v1.23.1 |
-| v9.2.5 | v1.23.1 |
-| v9.2.6 | v1.23.1 |
-| v9.3.0 | v1.24.0 |
-| v9.3.1 | v1.24.0 |
-| v9.3.2 | v1.24.0 |
-| v9.3.3 | v1.25.0 |
-| v9.3.4 | v1.25.0 |
-| v9.3.5 | v1.25.1 |
+| v9.2.0 | v1.22.0 |
+| v9.2.1 | v1.22.0 |
+| v9.2.2 | v1.22.0 |
+| v9.2.3 | v1.22.0 |
+| v9.2.4 | v1.22.0 |
+| v9.2.5 | v1.22.1 |
+| v9.2.6 | v1.22.1 |
+| v9.2.7 | v1.22.1 |
+| v9.2.8 | v1.22.1 |
+| v9.3.0 | v1.24.1 |
+| v9.3.1 | v1.24.1 |
+| v9.3.2 | v1.24.1 |
+| v9.3.3 | v1.24.1 |
+| v9.3.4 | v1.24.2 |
+| v9.3.5 | v1.24.2 |
+| v9.3.6 | v1.24.2 |
+| v9.3.7 | v1.24.2 |
+| v9.3.8 | v1.24.2 |
+| v9.4.0 | v1.25.1 |
+| v9.4.1 | v1.25.1 |
+| v9.4.2 | v1.25.1 |
+| v9.4.3 | v1.25.1 |
+| v9.4.4 | v1.25.1 |
+| v9.4.5 | v1.25.1 |
+| v9.4.6 | v1.25.1 |
+| v9.4.7 | v1.25.1 |
+| v9.4.8 | v1.25.1 |
+| v9.4.9 | v1.25.1 |
+| v9.4.10 | v1.25.1 |
+| v9.5.0 | v1.27.0 |
+| v9.5.1 | v1.27.0 |
+| v9.5.2 | v1.27.0 |
+| v9.5.3 | v1.27.0 |
+| v9.5.4 | v1.27.0 |
+| v9.5.5 | v1.27.0 |
+| v9.5.6 | v1.27.0 |
+| v9.5.7 | v1.27.1 |
+| v9.6.0 | v1.28.2 |
 
-9.4 branch (unreleased): v1.25.1
+The rows are the release tags from v8.6.0, the first release with the CEL input, to those of 10 December 2026 (v8.19.26, v9.4.10, v9.5.7, v9.6.0). To add later releases, run this in a clone of beats:
+
+```sh
+for t in $(git tag -l 'v*' --sort=v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '/^v8\.6\.0$/,$p'); do
+  echo "| $t | $(git show "$t:go.mod" | awk '$1 == "github.com/elastic/mito" {print $2}') |"
+done
+```

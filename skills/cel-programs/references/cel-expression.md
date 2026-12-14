@@ -289,7 +289,7 @@ in ES 9.x.
 
 Every HTTP request needs a status check. Two error forms:
 
-**Single-object error (retry — deletes cursor):**
+**Single-object error (retry — the cursor is not updated, the last good one is kept):**
 ```cel
 resp.StatusCode == 200 ?
   ...success...
