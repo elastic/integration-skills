@@ -7,7 +7,7 @@ behind a finding.
 ### Build configuration
 
 - [ ] FLD-1 `_dev/build/build.yml` exists when any field files are present -- **HIGH** if missing
-- [ ] FLD-2 Every field declared with `external: ecs` exists at the ECS reference the package pins (`git@v9.3.0` or later is usual for a new package; a newer pin is not a finding, and an older pin is a finding only for a field it lacks) -- **HIGH** if a declared field is undefined at the pin. For packages with entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] FLD-2 Every field declared with `external: ecs` exists at the ECS reference the package pins (`git@v9.3.0` or later is usual for a new package; a newer pin is not a finding, and an older pin is a finding only for a field it lacks) -- **HIGH** if a declared field is undefined at the pin. For packages with entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation. For packages with GenAI data streams (`gen_ai.*` fields), apply the GenAI floor: the "Pin rule" paragraph of the [GenAI field catalog](../../genai-mappings/references/genai-field-catalog.md#ecs-availability-matrix), which is the rule `genai_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency)
 - [ ] FLD-3 ECS pin consistent with `ecs.version` set in pipeline -- **HIGH** if mismatch
 
 ### base-fields.yml
@@ -47,6 +47,7 @@ behind a finding.
 - [ ] FLD-24 `event.outcome`: only `failure`, `success`, `unknown` -- **HIGH** if invalid
 - [ ] FLD-25 Values are semantically appropriate for the data source -- **MEDIUM**
 - [ ] FLD-26 `event.kind: asset` and entity/inventory data streams (one-document-per-entity snapshots of users, hosts, devices, apps) go together: entity streams set `asset` (not `event` or `state`), and `asset` never appears on event logs, metric streams, or findings streams -- **MEDIUM** either way
+- [ ] FLD-27 GenAI data streams: apply the detection rule and checklist in the [GenAI review checklist](../../genai-mappings/references/genai-review-checklist.md) (`nested` and `flattened` definitions, fields not in the pinned ECS release, provider and operation values, message shape, content-capture docs), and read the GenAI references it names for each stream that fires -- severities as listed there
 
 ### When reviewing a diff
 
