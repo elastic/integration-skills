@@ -102,7 +102,7 @@ Rules:
   {{/if}}
   ```
 
-- Kibana releases without elastic/kibana#279391 corrupt the policy YAML when an `escape_string` value contains `"`. Check that the package's `conditions.kibana.version` only admits releases with that fix, or that such values can't occur.
+- On Kibana 8.19.19, 9.3.8, 9.4.3 and 9.4.4, a value that contains `"` still breaks the policy: Fleet drops the newline after the escaped value, so policy creation fails. This is fixed in 8.19.20, 9.4.5 and 9.5.0 (elastic/kibana#279391, elastic/kibana#279714). Check whether the package's `conditions.kibana.version` admits an affected release.
 - Escaping turns a number-like text value such as `5` into the string `'5'`. That is fine for Beats inputs, but a value that a CEL program reads from `state` stays a string. If the variable is really a number or boolean, give it type `integer` or `bool` instead.
 
 Values that break an unescaped substitution include `logs #1: x` (cut at `#`, or parsed as a map), `- x`, `{prefix}`, `!important`, `[0-9]+\.gz$`, `C:\logs\app`, and number-like or boolean-like strings such as `012345678901`, `0x1F`, `true` or `null`. See elastic/integrations#22937 for the full table.
