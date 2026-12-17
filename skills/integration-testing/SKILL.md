@@ -35,6 +35,8 @@ Do not use this skill as the primary guide for:
 
 Policy tests (`_dev/test/policy/*.yml` with a generated `.expected` sibling) render the agent policy for a set of `vars:` and snapshot the result. `elastic-package test policy --generate` records whatever the template renders, including a broken rendering, so a passing policy test does not prove the variables are wired. After generating, confirm that every variable the fixture sets has a visible effect in the `.expected`: its value appears, or the block it guards is rendered. A variable that is set in the fixture and absent from the output means the template reads a different name than the manifest declares (see `manifest-rules.md` in the `package-spec` skill). Fix the name mismatch, do not edit the `.expected` by hand.
 
+Also set at least one free-text variable to a value with YAML syntax (for example `logs #1: x`) and check that the `.expected` shows it unchanged. If it is cut off or changes type, the template needs `escape_string` (see `common-input-patterns.md` in the `input-configurations` skill).
+
 ### System test input-specific references
 
 In addition to the generic `system-testing.md`, load the reference file matching your data stream's input type:
