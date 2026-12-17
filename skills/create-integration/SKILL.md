@@ -15,7 +15,7 @@ Use this skill when tasks include:
 - creating a new integration package from scratch
 - scaffolding data streams and applying post-scaffold edits
 - understanding package topology, file placement, and manifest patterns
-- running the end-to-end build workflow (scaffold → data collection setup → pipeline → system tests → review)
+- running the end-to-end build workflow (scaffold → data collection setup → pipeline → system tests → documentation → review)
 - questions about package structure, layout, or `manifest.yml` shape
 
 ## IMPORTANT: Loading references
@@ -26,7 +26,7 @@ This skill has four reference files. Load the appropriate one(s) based on your t
 → **MUST read `references/create-workflow.md` fully before starting.** This contains the complete orchestration workflow, all phases, subagent delegation instructions, and guardrails.
 
 **When adding data streams to an existing package:**
-→ **MUST read `references/add-datastream-workflow.md` fully before starting.** This covers verifying the package, scaffolding streams, and the CEL → pipeline → system-test sequence.
+→ **MUST read `references/add-datastream-workflow.md` fully before starting.** This covers verifying the package, scaffolding streams, the CEL → pipeline → system-test sequence, and the README update.
 
 **When scaffolding a package or data stream, or applying post-scaffold edits:**
 → Read `references/scaffold-commands.md` for the scaffold commands, post-scaffold checklist, and common pitfalls.
@@ -95,7 +95,7 @@ Add "traffic" and "threat" streams to acme_firewall.
 
 ## Subagents overview
 
-Do **not** load CEL, pipeline, ECS, or field-mapping skills yourself. Delegate to subagents that load their own domain skills.
+Do **not** load CEL, pipeline, ECS, field-mapping, or documentation skills yourself. Delegate to subagents that load their own domain skills.
 
 All specialised work is delegated to the platform's **generic / general-purpose subagent** (Cursor: `generalPurpose` Task agent; Claude Code: `general-purpose` Task agent; or the equivalent on other platforms). Each task prompt must **point the subagent at the relevant `*-subagent-guidance.md` file by path** and instruct it to read that file (plus the skill SKILL.md it lists in "First steps") end-to-end before doing any other work. **Do NOT read the guidance file yourself or paste its contents into the task prompt** — that doubles its context cost. Pass only the path plus the task-specific context. The subagent will load the manual itself in its own fresh context. Full dispatch rules and per-step detail live in `references/create-workflow.md` and `references/add-datastream-workflow.md`.
 
@@ -106,13 +106,14 @@ All specialised work is delegated to the platform's **generic / general-purpose 
 | `integration-testing/references/builder-setup-subagent-guidance.md` | Each non-CEL data stream — data collection setup (docker-compose, sample logs, agent stream template, system test config, manifest var cleanup) |
 | `ingest-pipelines/references/builder-subagent-guidance.md` | Each data stream's pipeline and field definitions |
 | `integration-testing/references/builder-system-test-subagent-guidance.md` | System test execution after pipeline work completes, for any testable input (CEL, tcp, udp, http_endpoint, logfile, kafka, pubsub) |
+| `generate-documentation/SKILL.md` (the skill itself is the manual) | Package README after all streams are built — `rewrite` mode from the research brief for a new integration, `modify` mode from the existing README when adding data streams |
 | `review-integration/references/reviewer-subagent-guidance.md` | Quality review after all streams are built — classifies files by domain, loads relevant domain skills and checklists via the `review-integration` skill, returns severity-ranked, domain-tagged findings |
 
 For **cloud storage inputs** (aws-s3, gcs, azure-blob-storage, azure-eventhub): skip data collection setup and system tests. The scaffold provides a usable template; trim vars to match needs. See `references/create-workflow.md` for details.
 
 ## References
 
-- `references/create-workflow.md` — full phases 1–8 for creating a new integration, subagent instructions, guardrails, data anonymization
-- `references/add-datastream-workflow.md` — phases 1–4 for adding data streams to an existing package, CEL/pipeline/system-test sequence
+- `references/create-workflow.md` — full phases 1–9 for creating a new integration, subagent instructions, guardrails, data anonymization
+- `references/add-datastream-workflow.md` — phases 1–5 for adding data streams to an existing package, CEL/pipeline/system-test sequence, README update
 - `references/scaffold-commands.md` — scaffold commands, post-scaffold edits, base-fields.yml format
 - `references/package-layout.md` — integration and input package topology, manifest patterns
