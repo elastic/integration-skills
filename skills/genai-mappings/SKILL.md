@@ -71,8 +71,9 @@ their pipelines. Most in-scope packages are pinned lower today (`v8.11.0`, `v8.1
 conversation, session or thread id; cache read or cache write token counts; the MCP server,
 gateway target or registry a tool came from), the package maps it and pins `git@v9.6.0`, with
 `ecs.version: "9.6.0"` in every pipeline. A package whose sources carry none of them stays at
-v9.5.0. Outside `gen_ai`, v9.6.0 only adds `service.namespace`, so the bump from v9.5.0 changes
-no existing mapping. Details: catalog, *Pin rule*.
+v9.5.0. Outside `gen_ai`, v9.6.0 only adds `service.origin.namespace` and
+`service.target.namespace`, so the bump from v9.5.0 changes no existing mapping. Details:
+catalog, *Pin rule*.
 
 Three field-definition traps, each reproduced on Elasticsearch 9.5 (catalog, *Field definition
 rules*):

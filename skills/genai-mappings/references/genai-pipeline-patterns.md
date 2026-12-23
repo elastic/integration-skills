@@ -138,7 +138,8 @@ reasoning tokens. Copy the provider's total when it already includes them (OpenA
 ```
 
 When the provider's total already includes the cached tokens (OpenAI, Gemini), copy the cached
-count without adding it again:
+count without adding it again. The source path depends on the provider: OpenAI reports
+`usage.prompt_tokens_details.cached_tokens` (below), Gemini `usageMetadata.cachedContentTokenCount`.
 
 ```yaml
 - set:

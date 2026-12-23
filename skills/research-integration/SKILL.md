@@ -304,7 +304,7 @@ The goal is that no source field that could feed a `gen_ai.*` field is missed. I
 - Describe the data; do not design the pipeline or field definitions.
 - **Implementation complexity is not a reason to exclude a GenAI field from scope.** If collecting a field requires a vendor-side opt-in, another endpoint or transport, or a new data stream, document what is needed and who controls it. Only report a field as unavailable when the source provably cannot provide it.
 - **Do not invent `gen_ai.*` field names.** Only fields in a released ECS version are valid (the current set is ECS v9.6.0; v9.5.0 is the minimum pin, and `gen_ai.conversation.id`, the cache read/write token counts and `gen_ai.tool.source.*` need v9.6.0). OpenTelemetry GenAI attributes that ECS has not adopted (reasoning token counts, agent version, …) are **not** valid: flag those source values as custom field candidates under `<integration_name>.<datastream_name>.<field_name>`, using the source's own field name.
-- Write findings to `references/genai-coverage.md` with one section per GenAI-classified stream, including a content-capture settings table.
+- Write findings to `research_results/<product_slug>/references/genai-coverage.md` with one section per GenAI-classified stream, including a content-capture settings table.
 - Return a concise inline summary listing each stream's kind, record types, content-capture settings, and the most important fields that need an opt-in or another endpoint.
 
 **Task prompt must include** (in addition to the `research-subagent-guidance.md` read-by-path directive):

@@ -66,6 +66,7 @@ OUTPUT_PATHS = {
     "skills/research-integration/references/research-output-template.md": {
         "references/market-coverage.md",
         "references/entity-coverage.md",
+        "references/genai-coverage.md",
         "references/field-schema-analysis.md",
         "references/sample-events/",
     },

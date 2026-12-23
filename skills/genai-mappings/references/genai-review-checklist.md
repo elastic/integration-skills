@@ -56,7 +56,6 @@ concern value precision at MEDIUM.
 - [ ] `gen_ai.operation.name: execute_tool` on a record where the tool did not run (rejected decision, or a call requested in a provider log), or `event.category` set from a call requested in a provider log -- **LOW**
 - [ ] Source field available in fixtures or vendor docs that maps to a `gen_ai.*` field but is not mapped -- **MEDIUM** (state the source field)
 - [ ] Source carries a conversation id, cache read or write counts, or a tool source, and the package does not map them to the v9.6.0 fields (with the `git@v9.6.0` pin) -- **MEDIUM** (state the source field; the fix includes the pin)
-- [ ] Pin raised to v9.6.0 with no v9.6.0 field mapped -- **LOW**
 - [ ] `gen_ai.conversation.id` filled from a generated UUID, trace id, request id or content hash -- **HIGH**
 - [ ] Content is only collected after a vendor-side opt-in and the README does not say how to enable it -- **MEDIUM**
 - [ ] `flattened` value that can nest deeper than 20 levels with no depth cap (deep tool schemas, tool inputs or results, raw copies that existing packages still keep under `preserve_duplicate_custom_fields`) -- **HIGH** (documents rejected)

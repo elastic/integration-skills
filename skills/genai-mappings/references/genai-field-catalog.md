@@ -46,20 +46,18 @@ is package-wide):
 | input tokens written to a provider cache | `gen_ai.usage.cache_write.input_tokens` |
 | the MCP server, gateway target or registry a tool came from | `gen_ai.tool.source.name` / `.type` / `.address` |
 
-- A package whose sources carry none of these stays at v9.5.0. Do not bump the pin without a
-  value to map.
-- The bump from v9.5.0 is additive: outside `gen_ai`, v9.6.0 only adds `service.namespace` and
-  changes descriptions and OTel metadata. No existing field changes type.
+- A package whose sources carry none of these can stay at v9.5.0.
+- The bump from v9.5.0 is additive: outside `gen_ai`, v9.6.0 only adds
+  `service.origin.namespace` and `service.target.namespace`, and changes descriptions and OTel
+  metadata. No existing field changes type.
 - At a pin below v9.6.0, `external: ecs` on these fields fails the build, and a local
   definition breaks rule 3. Either way the fix is the v9.6.0 pin.
 - A package that already publishes one of these names as a local field bumps the pin and
   switches the definition to `external: ecs`. Same name and type: No change. A local type other
-  than ECS's is a type change (conventions section 9). On `main` (2026-12-12): `claude_code`
-  and `claude_cowork` `events` define `gen_ai.usage.cache_read.input_tokens` (`long`), and
-  `lite_llm` `spend_tracking` defines it and `gen_ai.conversation.id` (`keyword`): all match.
-- `gen_ai.usage.cache_creation.input_tokens` (`claude_code`, `claude_cowork`) is not an ECS
-  name. Add `gen_ai.usage.cache_write.input_tokens` with the same value and deprecate the old
-  field (rule 6). Renaming it in one step breaks a published field.
+  than ECS's is a type change (conventions section 9).
+- `gen_ai.usage.cache_creation.input_tokens` is not an ECS name. A package that publishes it
+  adds `gen_ai.usage.cache_write.input_tokens` with the same value and deprecates the old field
+  (rule 6). Renaming it in one step breaks a published field.
 - An existing vendor field that holds the same value stays, and the ECS field is a copy
   (*Vendor fields that were copied to `gen_ai.*`*).
 
@@ -432,7 +430,7 @@ section 9).
 ## Anti-patterns seen in the repository
 
 Names that existing packages use and where their values belong. Every other anti-pattern is an
-item of the review checklist below.
+item of `genai-review-checklist.md`.
 
 | Seen | Problem | Correct |
 |---|---|---|

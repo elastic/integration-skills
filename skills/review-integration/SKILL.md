@@ -192,7 +192,7 @@ These references live in this skill's `references/` directory and provide review
 5. **Negative gate (overrides 3 and 4):** root `manifest.yml` categories include `cloudsecurity_cdr` AND the stream sets `result.evaluation` or `vulnerability.*` — this is CDR state, not entity asset. Load CDR references only.
 If any stream fires checks 1–4 (and the negative gate does not override), load both entity references for that stream.
 
-**GenAI data stream detection:** When the package's product could be an LLM provider, AI gateway, agent platform or AI assistant, or any pipeline or `fields/*.yml` mentions `gen_ai.*`, read `genai-mappings/references/genai-review-checklist.md` and apply its detection rule to each data stream in scope. For each stream that fires, run that checklist and read the GenAI references it names. Do not flag missing `gen_ai.*` fields on streams the classification marks out of scope.
+**GenAI data stream detection:** When the package's product could be an LLM provider, AI gateway, agent platform or AI assistant, any pipeline or `fields/*.yml` mentions `gen_ai.*`, or handwritten fixtures carry an LLM model identifier or token counts, read `genai-mappings/references/genai-review-checklist.md` and apply its detection rule to each data stream in scope. For each stream that fires, run that checklist and read the GenAI references it names. Do not flag missing `gen_ai.*` fields on streams the classification marks out of scope.
 
 **Federated Identity detection:** Load `input-configurations/references/federated-identity-aws.md` when any of:
 1. Root `manifest.yml` has a `var_groups` option named `identity_federation`.
