@@ -28,7 +28,7 @@ behind a finding.
 
 ### ECS version
 
-- [ ] PIPE-12 Pipeline sets `ecs.version` to the version of the `build.yml` ECS pin (`9.3.0` or later is usual; a newer version is not a finding) -- **HIGH** if the two differ. For entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation
+- [ ] PIPE-12 Pipeline sets `ecs.version` to the version of the `build.yml` ECS pin (`9.3.0` or later is usual; a newer version is not a finding) -- **HIGH** if the two differ. For entity data streams (`event.kind: asset`), apply the entity floor: the "ECS pin rule" paragraph of the [entity field catalog](../../entity-mappings/references/entity-field-catalog.md#ecs-availability-matrix), which is the rule `entity_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency) -- a pin at or above the floor is not a finding even below the new-package recommendation. For GenAI data streams (`gen_ai.*` fields), apply the GenAI floor: the "Pin rule" paragraph of the [GenAI field catalog](../../genai-mappings/references/genai-field-catalog.md#ecs-availability-matrix), which is the rule `genai_ecs_pin_minimum` in [consistency-rules.md](../references/consistency-rules.md#build-config-to-pipeline-consistency)
 
 ### Processor-level checks
 
@@ -61,6 +61,10 @@ behind a finding.
 
 - [ ] PIPE-28 If the data stream's input re-collects the same records on every interval (inventory, posture, feed, or any CEL program with no time watermark), the pipeline sets `_id` with a `fingerprint` processor over the record identifier plus a change marker (for example `json.id` + `json.updatedAt`), `ignore_missing: true`, placed right after `event.original` is decoded -- **HIGH** if absent on such a stream
 - [ ] PIPE-29 The fingerprint fields identify the *record version*, not the collection run: do not include `@timestamp`, `event.ingested`, or anything the collector sets per run, or every copy gets a fresh `_id` -- **HIGH** if a per-run field is in the fingerprint
+
+### GenAI data streams
+
+- [ ] PIPE-39 Apply the detection rule and checklist in the [GenAI review checklist](../../genai-mappings/references/genai-review-checklist.md) (body decoding, message shape, scalars and depth in `flattened` fields, token totals, tool-call arrays, truncation tags), and read the GenAI references it names for each stream that fires -- severities as listed there
 
 ### Performance
 
