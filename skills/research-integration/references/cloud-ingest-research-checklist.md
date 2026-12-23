@@ -125,7 +125,7 @@ Regardless of delivery mechanism, investigate the format of individual data reco
 - [ ] **Nested depth:** how deeply nested are the objects?
 - [ ] **Array fields:** which fields contain arrays (important for pipeline flattening decisions)?
 - [ ] **Dynamic keys:** any fields where the key name varies (maps, labels, custom attributes)?
-- [ ] **Large schema handling:** if the schema has hundreds of fields, download the schema definition (JSON Schema, Protobuf, Avro, or vendor schema repo) into `temp/` and use Python to extract the full field inventory. Write results to `references/field-schema-analysis.md`
+- [ ] **Large schema handling:** if the schema has hundreds of fields, download the schema definition (JSON Schema, Protobuf, Avro, or vendor schema repo) into `temp/` and use Python to extract the full field inventory. Write results to `research_results/<product_slug>/references/field-schema-analysis.md`
 
 ### Batch considerations
 
@@ -143,7 +143,7 @@ Same as the general checklist -- capture for each event type:
 - [ ] **Enumeration values** for categorical fields
 - [ ] **Timestamp fields** and formats
 - [ ] **IP, user, hostname, hash fields** for ECS mapping
-- [ ] **Sample events** saved to `references/sample-events/`
+- [ ] **Sample events** saved to `research_results/<product_slug>/references/sample-events/`
 
 ## Volume and performance
 

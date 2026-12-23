@@ -156,70 +156,7 @@ on_failure:
 
 Use this pattern when one parser flow handles all events. Combine the **standard opening** (ECS version, optional API-input block, JSE00001 rename/remove, parse from `event.original` without mutating it), middle processors with **tags on every step**, and the **pipeline-level `on_failure`** and **conditional `append` for `preserve_original_event`** shown above.
 
-Example middle section (illustrative):
-
-```yaml
-  - grok:
-      field: event.original
-      patterns:
-        - '^...$'
-      tag: parse_main
-
-  - date:
-      field: some.time
-      target_field: '@timestamp'
-      formats: [ISO8601]
-      tag: parse_timestamp
-  - convert:
-      field: http.response.status_code
-      type: long
-      ignore_missing: true
-      tag: convert_status
-
-  - user_agent:
-      field: user_agent.original
-      ignore_missing: true
-      tag: enrich_user_agent
-  - geoip:
-      field: source.ip
-      target_field: source.geo
-      if: ctx.source?.ip != null
-      ignore_missing: true
-      tag: enrich_source_geo
-  - geoip:
-      database_file: GeoLite2-ASN.mmdb
-      field: source.ip
-      target_field: source.as
-      if: ctx.source?.ip != null
-      properties:
-        - asn
-        - organization_name
-      ignore_missing: true
-      tag: enrich_source_asn
-  - rename:
-      field: source.as.asn
-      target_field: source.as.number
-      ignore_missing: true
-      tag: rename_source_asn
-  - rename:
-      field: source.as.organization_name
-      target_field: source.as.organization.name
-      ignore_missing: true
-      tag: rename_source_as_org
-
-  - set:
-      field: event.kind
-      tag: set_event_kind
-      value: event
-  - append:
-      field: event.category
-      tag: append_event_category_web
-      value: web
-  - remove:
-      field: temp
-      ignore_missing: true
-      tag: remove_temp
-```
+For an illustrative middle section (parse, convert, enrich, categorize, clean up), see `references/pipeline-examples.md` → **Single-path middle section**.
 
 ## Branching pattern (router + sub-pipelines)
 
@@ -228,21 +165,7 @@ Use branching when event formats or object models diverge:
 - class/category-based branching (for example OCSF class/category routing)
 - object-presence branching (`ctx.ocsf.user != null`)
 
-Pattern:
-
-```yaml
-processors:
-  - pipeline:
-      name: '{{ IngestPipeline "pipeline_branch_json" }}'
-      if: ctx.event?.original != null && ctx.event.original.startsWith('{')
-      ignore_missing_pipeline: true
-      tag: route_json
-  - pipeline:
-      name: '{{ IngestPipeline "pipeline_branch_text" }}'
-      if: ctx.event?.original != null && !ctx.event.original.startsWith('{')
-      ignore_missing_pipeline: true
-      tag: route_text
-```
+For the JSON/text router, see `references/branching-patterns.md` → **Two-way format split**.
 
 In large integrations, keep `default.yml` as the router and put branch logic in files like:
 - `pipeline_object_<name>.yml`
@@ -264,54 +187,7 @@ elasticsearch/ingest_pipeline/
 
 ### Router pattern in `default.yml`
 
-Use the same **`ecs.version`**, **JSE00001** `rename`/`remove` pair for `message`, and **full pipeline-level `on_failure`** as in the standard opening. The router only branches sub-pipelines; it does not parse payloads.
-
-```yaml
-processors:
-  - set:
-      field: ecs.version
-      tag: set_ecs_version
-      value: '9.3.0'
-  - rename:
-      field: message
-      tag: rename_message_to_event_original
-      target_field: event.original
-      ignore_missing: true
-      if: ctx.event?.original == null
-  - remove:
-      field: message
-      tag: remove_message
-      ignore_missing: true
-      if: ctx.event?.original != null
-  - pipeline:
-      name: '{{ IngestPipeline "pipeline-traffic" }}'
-      if: 'ctx.event?.original != null && ctx.event.original.contains("TRAFFIC")'
-      tag: route_traffic
-  - pipeline:
-      name: '{{ IngestPipeline "pipeline-auth" }}'
-      if: 'ctx.event?.original != null && ctx.event.original.contains("AUTH")'
-      tag: route_auth
-  - pipeline:
-      name: '{{ IngestPipeline "pipeline-dns" }}'
-      if: 'ctx.event?.original != null && ctx.event.original.contains("DNS")'
-      tag: route_dns
-on_failure:
-  - append:
-      field: error.message
-      value: >-
-        Processor '{{{ _ingest.on_failure_processor_type }}}'
-        {{{#_ingest.on_failure_processor_tag}}}with tag '{{{ _ingest.on_failure_processor_tag }}}'
-        {{{/_ingest.on_failure_processor_tag}}}in pipeline '{{{ _ingest.pipeline }}}'
-        failed with message '{{{ _ingest.on_failure_message }}}'
-  - set:
-      field: event.kind
-      tag: set_pipeline_error_to_event_kind
-      value: pipeline_error
-  - append:
-      field: tags
-      value: preserve_original_event
-      allow_duplicates: false
-```
+Use the same **`ecs.version`**, **JSE00001** `rename`/`remove` pair for `message`, and **full pipeline-level `on_failure`** as in the standard opening, followed by one `pipeline` processor per log type (for example `if: 'ctx.event?.original != null && ctx.event.original.contains("TRAFFIC")'`). The router only branches sub-pipelines; it does not parse payloads. See `references/pipeline-examples.md` → **Multi-log-type router** for a complete `default.yml`.
 
 ### Rules
 
@@ -423,10 +299,6 @@ Some existing integrations contain a `remove` processor that deletes `event.orig
 
 That stack-side final pipeline honors the `preserve_original_event` tag, so a package exposing the toggle needs NO in-pipeline remove for the toggle to work — the toggle is not a no-op without one. Never recommend adding this processor; when reviewing, its *presence* is the finding, never its absence.
 
-### Reference
-
-The two-processor JSE00001 pattern (rename + remove of `message`) shown above is required and complete. Do not add any additional `event.original` processors beyond those two.
-
 ## Timezone handling (`tz_offset`)
 
 For data streams that include the `tz_offset` manifest var (syslog streams where messages lack a timezone), set `event.timezone` from `_conf.tz_offset` early in the pipeline, before any date parsing:
@@ -502,18 +374,7 @@ Rules:
 
 ## Painless script best practices
 
-**Before writing any `script` processor, you MUST check whether a built-in processor can do the same job.** `script` is the slowest general-purpose processor (Painless compilation + per-document execution). The following operations have dedicated processors that are cheaper and easier to review:
-
-| If you need to … | Use this processor, not `script` |
-|---|---|
-| Copy, move, or rename a field | `rename` or `set` with `copy_from` |
-| Set a constant or derived value | `set` |
-| Add a value to a list | `append` |
-| Change a field's type | `convert` |
-| Extract a substring from a delimited string | `dissect` |
-| Extract a substring with regex | `grok` |
-| Replace characters in a string | `gsub` |
-| Normalize case | `lowercase` / `uppercase` |
+**Before writing any `script` processor, you MUST check whether a built-in processor can do the same job.** `script` is the slowest general-purpose processor (Painless compilation + per-document execution). See the replacement table in `references/painless-patterns.md` → **Anti-patterns** (`rename`/`set` with `copy_from`, `set`, `append`, `convert`, `dissect`, `grok`, `gsub`, `lowercase`/`uppercase`).
 
 Only reach for `script` when no combination of built-in processors can express the logic — for example, ECS categorization lookup tables with 5+ entries (Pattern A), complex conditional arithmetic, or edge-case string parsing that `dissect` and `grok` genuinely cannot handle.
 
@@ -558,7 +419,7 @@ Note: null-safe `?.` is acceptable in processor `if` conditions (YAML), which ar
 **Other rules**
 - Every `script` processor must have a `tag` and a `description`.
 - Keep scripts short and scoped — move complex logic into helper variables inside the script, not across multiple script processors.
-- **Do not use `script` when built-in processors suffice** — see the mandatory checklist table at the top of this section.
+- **Do not use `script` when built-in processors suffice** — check first, as described at the top of this section.
 
 ## ECS categorization mapping
 
@@ -574,16 +435,7 @@ When mapping source event types or actions to `event.category`, `event.type`, `e
 
 - prefer `dissect` when structure is fixed
 - use simpler grok patterns where possible
-- always anchor grok patterns with `^` and `$`:
-  ```yaml
-  # Correct — anchored, fails fast on non-matching lines
-  patterns:
-    - '^%{IPORHOST:source.ip} %{USER:user.name} %{DATA:message}$'
-
-  # Incorrect — unanchored, scans the whole string for a partial match
-  patterns:
-    - '%{IPORHOST:source.ip} %{USER:user.name} %{DATA:message}'
-  ```
+- always anchor grok patterns with `^` and `$` (see **Processor ordering and performance** above)
 - avoid unnecessary backtracking-heavy custom regex
 - add a `tag` to every grok (and every other) processor
 
@@ -604,14 +456,7 @@ The `event.ingested` field is managed by Elasticsearch outside the integration p
     value: '{{{_ingest.timestamp}}}'
 ```
 
-The pipeline **should** set `@timestamp` from the original event's timestamp. When the source data contains multiple timestamps, map them as follows:
-
-- **`@timestamp`**: the primary event timestamp parsed from the source data. This is required.
-- **`event.created`**: when the event was first created or recorded by the source system (if different from `@timestamp`).
-- **`event.start`**: when an activity or period began (e.g., session start, connection start).
-- **`event.end`**: when an activity or period ended (e.g., session end, connection close).
-
-If a source timestamp does not match the semantics of `event.created`, `event.start`, or `event.end`, map it to a custom field under the vendor namespace with `type: date` in `fields.yml` and use a `date` processor with the appropriate `target_field`.
+The pipeline **should** set `@timestamp` from the original event's timestamp. When the source data contains several timestamps, map them to `@timestamp`, `event.created`, `event.start`, `event.end` or a vendor-namespaced `date` field as described in the `ecs-field-mappings` skill → **Timestamp fields**.
 
 ### Never use `preserve_duplicate_custom_fields`
 
@@ -631,6 +476,7 @@ As documented in the JSE00001 section above: do not add a `remove` processor for
 ## References
 
 - `references/processor-cookbook.md` — processor selection, parsing/normalization/enrichment examples, ECS categorization mapping patterns (Pattern A/B/C + anti-patterns)
+- `references/pipeline-examples.md` — single-path middle section and multi-log-type router `default.yml`
 - `references/branching-patterns.md`
 - `references/error-handling-patterns.md`
 - `references/grok-recipes.md` — grok syntax, type coercion, syslog header recipes, common mistakes, pattern library link
