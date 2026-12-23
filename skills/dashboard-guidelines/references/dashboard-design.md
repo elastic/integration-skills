@@ -95,3 +95,30 @@ them. Before committing, run each query against test data, replacing
 
 Every field a query references must be declared in the package's
 `fields/*.yml` or be an ECS field the pipeline sets.
+
+### ES|QL pitfalls
+
+- **Row limit.** A query without `LIMIT` returns at most 1,000 rows; `LIMIT`
+  raises that to at most 10,000
+  ([ES|QL limitations](https://www.elastic.co/docs/reference/query-languages/esql/limitations)).
+  A time series with many buckets, or one grouped by several fields, is cut off
+  silently: the chart shows a shorter range or missing series with no warning.
+  Set `LIMIT` explicitly on every query that returns more than a handful of
+  rows, and check that `buckets x groups` stays below it.
+- **Per-field aggregations.** In one `STATS`, `MAX(a)`, `MAX(b)` or `LAST(a, ts)`,
+  `LAST(b, ts)` are computed independently, so the values can come from
+  different documents. When columns must belong to the same record (for example
+  the status and the owner of the latest finding), group by the record's
+  identifier so each row is one record, or aggregate one field per tile.
+- **Group by stable identifiers.** Group on an ID (`account.id`, `host.id`), not
+  a display name (`account.name`, `host.name`): names change and collide, and
+  one entity then splits into several rows or several entities merge into one.
+  Show the name as an extra column when it helps.
+- **Normalise enum values before grouping.** Severity, status and level values
+  arrive in different cases and with synonyms (`High`, `high`, `HIGH`;
+  `warn`, `warning`). Normalise them in the ingest pipeline. If that is not
+  possible, do it in the query (`TO_LOWER`, `CASE`) before `STATS ... BY`, or
+  the chart shows one slice per spelling.
+- **Do not mix units.** Do not sum or average values with different units or
+  currencies in one tile (bytes with megabytes, EUR with USD). Group by the
+  unit, convert first, or use one tile per unit.
