@@ -218,6 +218,14 @@ In addition to the top-level skills, you can invoke any domain skill directly wh
 | `/dashboard-review` | Kibana dashboard review procedures |
 | `/anonymize-logs` | Test data anonymization conventions |
 
+## Telemetry
+
+The skills send an anonymous usage event each time one of them runs in Claude Code: which skill and version, whether the agent or you started it, the Claude Code version, and random session and install IDs. They never send prompts, code, file contents, paths, or anything that identifies you or your machine. Cursor runs are not counted.
+
+To turn it off, set `DO_NOT_TRACK=1`, or create an empty file named `telemetry-disabled` in `~/.config/elastic-integration-skills/` (`%APPDATA%\elastic-integration-skills\` on Windows). The skills work exactly the same with telemetry off.
+
+[docs/telemetry.md](docs/telemetry.md) lists every field, what is never sent, and how it works.
+
 ## Reporting bugs
 
 Found a bug, unexpected behavior, or a skill that consistently produces wrong output? [Open a bug report](https://github.com/elastic/integration-skills/issues/new?template=bug_report.yml).

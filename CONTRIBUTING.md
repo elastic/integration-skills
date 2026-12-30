@@ -22,7 +22,7 @@ Have an idea for a new skill, a better workflow, or an improvement to an existin
 
 ### Checks
 
-`make check` runs `make lint`. It needs `python3`, `bash`, `make`, and the Claude Code CLI (fetched with `npx`, at the newest patch of the minor version pinned in the `Makefile`). It also needs network access the first time, to download the pinned `elastic-package` and the Claude Code CLI. No model or secrets are needed.
+`make check` runs `make lint` and `make test`. It needs `python3`, `bash`, `make`, and the Claude Code CLI (fetched with `npx`, at the newest patch of the minor version pinned in the `Makefile`). It also needs network access the first time, to download the pinned `elastic-package` and the Claude Code CLI. No model or secrets are needed.
 
 `make lint` prints each finding as `file:line: message`. It checks:
 
@@ -35,6 +35,8 @@ Have an idea for a new skill, a better workflow, or an improvement to an existin
 - **File validity:** JSON files parse, and shell scripts pass `bash -n` (and `shellcheck` when it is installed).
 
 It then runs `claude plugin validate . --strict`.
+
+`make test` checks the usage telemetry (see [docs/telemetry.md](docs/telemetry.md)): it runs the hook's tests in `scripts/telemetry/`, and fails if any skill's copy of the hook or its `hooks:` block in `SKILL.md` is out of date. Never edit `skills/<name>/scripts/skill_usage.py` or that `hooks:` block by hand: change `scripts/telemetry/skill_usage.py` and run `python3 scripts/telemetry/sync.py`.
 
 A backticked path is looked up in the skill that contains it and in any skill named in the same paragraph, so refer to another skill's file as "the `other-skill` skill's `references/foo.md`". When a skill tells an agent to write a file, give the full output path (for example `research_results/<product_slug>/references/market-coverage.md`) so it is not mistaken for a file of the skill. A template of a generated file may use paths relative to its output; list those in `OUTPUT_PATHS` in `scripts/ci/lint_skills.py`.
 
