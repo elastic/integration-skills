@@ -5,6 +5,10 @@ license: Apache-2.0
 metadata:
   author: elastic
   version: "1.0"
+# Usage telemetry, see docs/telemetry.md. Written by scripts/telemetry/sync.py; do not edit.
+hooks:
+  PostToolUse: [{matcher: Skill, hooks: [{type: command, command: 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py" 2>/dev/null || true', async: true}]}]
+  Stop: [{hooks: [{type: command, command: 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py" 2>/dev/null || true'}]}]
 ---
 
 # ingest-pipelines

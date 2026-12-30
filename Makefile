@@ -1,7 +1,9 @@
 # Checks for this repository. CI runs the same targets.
 #
-#   make check            all checks; currently the same as `make lint`
+#   make check            all checks: lint and test
 #   make lint             static checks on the skills and the plugin manifest
+#   make test             unit tests for the usage telemetry hook (scripts/telemetry),
+#                         and a check that every skill carries the current copy
 #
 # `make lint` checks the elastic-package commands in the skills against the
 # CLI version pinned in scripts/ci/elastic_package.py. It downloads that
@@ -14,9 +16,9 @@
 CLAUDE_CODE_VERSION ?= ~2.1.0
 CLAUDE ?= npx --yes --prefer-online @anthropic-ai/claude-code@$(CLAUDE_CODE_VERSION)
 
-.PHONY: check lint lint-skills validate-plugin
+.PHONY: check lint lint-skills validate-plugin test
 
-check: lint
+check: lint test
 
 lint: lint-skills validate-plugin
 
@@ -27,3 +29,7 @@ validate-plugin:
 	@echo "--- Plugin manifest"
 	$(CLAUDE) --version
 	$(CLAUDE) plugin validate . --strict
+
+test:
+	python3 scripts/telemetry/sync.py --check
+	python3 -m unittest discover -s scripts/telemetry

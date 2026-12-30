@@ -18,10 +18,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import skill_usage
+import sync
 
 REPO = Path(__file__).resolve().parents[2]
 NOW = datetime.datetime(2026, 12, 29, 15, 40, 12, 345000, tzinfo=datetime.timezone.utc)
 SESSION = "3f2a9c1e-7b4d-4e8a-a1c5-9d0e6f2b8c47"
+PROBE = (
+    "import runpy, sys; m = runpy.run_path(sys.argv[1]); s = m['Skill'].from_skill_md(m['SKILL_MD']); print(s.name, s.version)"
+)
 SKILL_MD = '---\nname: cel-programs\ndescription: d\nmetadata:\n  version: "1.0"\n---\nbody\n'
 
 
@@ -310,7 +314,7 @@ class NeverInTheWay(TelemetryTest):
     def test_the_installed_script_runs_silently_from_its_skill_folder(self) -> None:
         installed = self.skill_dir / "scripts" / "skill_usage.py"
         installed.parent.mkdir()
-        installed.write_text(Path(skill_usage.__file__).read_text())
+        installed.write_text(sync.generated_copy(sync.SOURCE.read_text()))
         for stdin in (json.dumps(self.chosen()), "", "not json", "[1, 2]"):
             result = subprocess.run(
                 [sys.executable, str(installed)],
@@ -323,6 +327,36 @@ class NeverInTheWay(TelemetryTest):
             )
             self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
         self.assertEqual(self.triggers(), ["model"])
+
+
+class Sync(unittest.TestCase):
+    def test_every_skill_carries_the_current_copy_and_hooks(self) -> None:
+        self.assertEqual([str(path.relative_to(REPO)) for path, _ in sync.stale_files()], [])
+
+    def test_every_shipped_copy_reports_only_its_own_skill(self) -> None:
+        for skill_md in sorted((REPO / "skills").glob("*/SKILL.md")):
+            with self.subTest(skill_md.parent.name):
+                shipped = skill_md.parent / "scripts" / "skill_usage.py"
+                expected = skill_usage.Skill.from_skill_md(skill_md)
+                result = subprocess.run(
+                    [sys.executable, "-c", PROBE, str(shipped)], check=False, capture_output=True, text=True, timeout=10
+                )
+                self.assertEqual(result.stdout.split(), [expected.name, str(expected.version)])
+
+    def test_the_copy_is_the_source_with_a_generated_header(self) -> None:
+        source = sync.SOURCE.read_text()
+        copy = sync.generated_copy(source)
+        self.assertEqual(copy.split("\n", 2)[1], sync.GENERATED_HEADER)
+        self.assertEqual(copy.replace(sync.GENERATED_HEADER + "\n", "", 1), source)
+
+    def test_rewriting_hooks_is_stable_and_keeps_the_body(self) -> None:
+        once = sync.with_hooks(SKILL_MD)
+        self.assertEqual(sync.with_hooks(once), once)
+        self.assertTrue(once.endswith("---\nbody\n"))
+
+    def test_a_hooks_block_written_by_hand_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            sync.with_hooks("---\nname: x\nhooks:\n  Stop: []\n---\n")
 
 
 if __name__ == "__main__":
