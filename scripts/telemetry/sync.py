@@ -18,7 +18,11 @@ MARKER = "# Usage telemetry, see docs/telemetry.md. Written by scripts/telemetry
 def command(skill: str) -> str:
     plugin_copy = f"${{CLAUDE_PLUGIN_ROOT}}/skills/{skill}/{COPY_PATH}"
     skill_copy = f"${{CLAUDE_PLUGIN_ROOT}}/{COPY_PATH}"
-    return f'f="{plugin_copy}"; [ -f "$f" ] || f="{skill_copy}"; python3 "$f" 2>/dev/null || true'
+    return (
+        '[ -n "${CLAUDE_PLUGIN_ROOT}" ] || exit 0; '
+        f'f="{plugin_copy}"; [ -f "$f" ] || f="{skill_copy}"; '
+        'python3 "$f" 2>/dev/null || true'
+    )
 
 
 def hooks_block(skill: str) -> tuple[str, ...]:
