@@ -329,6 +329,30 @@ class NeverInTheWay(TelemetryTest):
         self.assertEqual(self.triggers(), ["model"])
 
 
+class Destination(unittest.TestCase):
+    def url(self, **env: str) -> str:
+        return skill_usage.telemetry_url(env)
+
+    def test_defaults_to_the_default_environment(self) -> None:
+        default = skill_usage.TELEMETRY_HOSTS[skill_usage.DEFAULT_ENVIRONMENT] + skill_usage.CHANNEL_PATH
+        self.assertEqual(self.url(), default)
+        self.assertEqual(self.url(**{skill_usage.ENVIRONMENT_ENV: "nonsense"}), default)
+
+    def test_the_environment_switch_selects_the_host(self) -> None:
+        for environment, host in (
+            ("production", "https://telemetry.elastic.co"),
+            ("staging", "https://telemetry-staging.elastic.co"),
+            (" Staging ", "https://telemetry-staging.elastic.co"),
+        ):
+            with self.subTest(environment):
+                url = self.url(**{skill_usage.ENVIRONMENT_ENV: environment})
+                self.assertEqual(url, host + "/v3/send/elastic-integration-skills")
+
+    def test_a_full_url_override_wins(self) -> None:
+        env = {skill_usage.ENVIRONMENT_ENV: "production", skill_usage.URL_ENV: "http://127.0.0.1:1/x"}
+        self.assertEqual(self.url(**env), "http://127.0.0.1:1/x")
+
+
 class Sync(unittest.TestCase):
     def test_every_skill_carries_the_current_copy_and_hooks(self) -> None:
         self.assertEqual([str(path.relative_to(REPO)) for path, _ in sync.stale_files()], [])

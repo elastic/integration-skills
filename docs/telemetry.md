@@ -60,8 +60,12 @@ Events are sent to the Elastic telemetry service, channel
 
 | Environment | URL |
 |---|---|
-| Staging (all development and testing) | `https://telemetry-staging.elastic.co/v3/send/elastic-integration-skills` |
 | Production | `https://telemetry.elastic.co/v3/send/elastic-integration-skills` |
+| Staging (all development and testing) | `https://telemetry-staging.elastic.co/v3/send/elastic-integration-skills` |
+
+Set `ELASTIC_INTEGRATION_SKILLS_TELEMETRY_ENV` to `production` or `staging` to choose one; any other value uses the default. Set `ELASTIC_INTEGRATION_SKILLS_TELEMETRY_DEV=1` to mark events as test traffic (`is_dev`). `ELASTIC_INTEGRATION_SKILLS_TELEMETRY_URL` replaces the whole URL, for tests.
+
+The default is staging until the channel is onboarded for production.
 
 ## The event
 

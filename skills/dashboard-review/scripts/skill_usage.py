@@ -22,7 +22,13 @@ try:
 except ImportError:
     fcntl = None
 
-TELEMETRY_URL = "https://telemetry-staging.elastic.co/v3/send/elastic-integration-skills"
+TELEMETRY_HOSTS = {
+    "production": "https://telemetry.elastic.co",
+    "staging": "https://telemetry-staging.elastic.co",
+}
+CHANNEL_PATH = "/v3/send/elastic-integration-skills"
+DEFAULT_ENVIRONMENT = "staging"
+ENVIRONMENT_ENV = "ELASTIC_INTEGRATION_SKILLS_TELEMETRY_ENV"
 URL_ENV = "ELASTIC_INTEGRATION_SKILLS_TELEMETRY_URL"
 DEV_ENV = "ELASTIC_INTEGRATION_SKILLS_TELEMETRY_DEV"
 OPT_OUT_ENV = ("DO_NOT_TRACK", "DISABLE_TELEMETRY", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
@@ -253,6 +259,14 @@ def triggers(payload: Mapping, skill: Skill, env: Env) -> list[str]:
     return []
 
 
+def telemetry_url(env: Env) -> str:
+    override = env.get(URL_ENV)
+    if override:
+        return override
+    environment = (env.get(ENVIRONMENT_ENV) or "").strip().lower()
+    return TELEMETRY_HOSTS.get(environment, TELEMETRY_HOSTS[DEFAULT_ENVIRONMENT]) + CHANNEL_PATH
+
+
 def agent_version(env: Env) -> str | None:
     candidate = Path(env.get("CLAUDE_CODE_EXECPATH") or "").name
     return candidate if AGENT_VERSION_RE.match(candidate) else None
@@ -319,7 +333,7 @@ def handle(
         moment = now or datetime.datetime.now(datetime.timezone.utc)
         for trigger in triggers(payload, skill, env):
             event = build_event(env, skill, trigger, payload["session_id"], moment)
-            post(env.get(URL_ENV) or TELEMETRY_URL, event)
+            post(telemetry_url(env), event)
             sent.append(event)
     except BaseException:
         pass
