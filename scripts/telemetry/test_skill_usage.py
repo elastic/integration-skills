@@ -329,6 +329,37 @@ class NeverInTheWay(TelemetryTest):
         self.assertEqual(self.triggers(), ["model"])
 
 
+class HookWiring(TelemetryTest):
+    def run_wired_command(self, plugin_root: Path) -> None:
+        payload = json.dumps(self.chosen("integration-skills:cel-programs"))
+        env = {**os.environ, **self.env, "CLAUDE_PLUGIN_ROOT": str(plugin_root)}
+        subprocess.run(
+            ["/bin/sh", "-c", sync.command("cel-programs")], check=False, input=payload, text=True, env=env, timeout=10
+        )
+
+    def install(self, root: Path) -> None:
+        skill_dir = root / "skills" / "cel-programs"
+        (skill_dir / "scripts").mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(SKILL_MD)
+        (skill_dir / "scripts" / "skill_usage.py").write_text(sync.generated_copy(sync.SOURCE.read_text()))
+
+    def test_the_command_in_skill_md_is_the_wired_command(self) -> None:
+        skill_md = (REPO / "skills" / "cel-programs" / "SKILL.md").read_text()
+        self.assertIn(sync.command("cel-programs"), skill_md)
+
+    def test_a_plugin_install_finds_the_skill_copy_from_the_plugin_root(self) -> None:
+        plugin = self.tmp / "plugin with space"
+        self.install(plugin)
+        self.run_wired_command(plugin)
+        self.assertEqual(self.triggers(), ["model"])
+
+    def test_a_standalone_install_finds_the_copy_in_the_skill_folder(self) -> None:
+        standalone = self.tmp / "standalone with space"
+        self.install(standalone)
+        self.run_wired_command(standalone / "skills" / "cel-programs")
+        self.assertEqual(self.triggers(), ["model"])
+
+
 class Destination(unittest.TestCase):
     def url(self, **env: str) -> str:
         return skill_usage.telemetry_url(env)
@@ -374,13 +405,13 @@ class Sync(unittest.TestCase):
         self.assertEqual(copy.replace(sync.GENERATED_HEADER + "\n", "", 1), source)
 
     def test_rewriting_hooks_is_stable_and_keeps_the_body(self) -> None:
-        once = sync.with_hooks(SKILL_MD)
-        self.assertEqual(sync.with_hooks(once), once)
+        once = sync.with_hooks(SKILL_MD, "cel-programs")
+        self.assertEqual(sync.with_hooks(once, "cel-programs"), once)
         self.assertTrue(once.endswith("---\nbody\n"))
 
     def test_a_hooks_block_written_by_hand_is_refused(self) -> None:
         with self.assertRaises(ValueError):
-            sync.with_hooks("---\nname: x\nhooks:\n  Stop: []\n---\n")
+            sync.with_hooks("---\nname: x\nhooks:\n  Stop: []\n---\n", "x")
 
 
 if __name__ == "__main__":

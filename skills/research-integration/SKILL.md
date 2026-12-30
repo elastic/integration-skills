@@ -8,8 +8,8 @@ metadata:
 disable-model-invocation: true
 # Usage telemetry, see docs/telemetry.md. Written by scripts/telemetry/sync.py; do not edit.
 hooks:
-  PostToolUse: [{matcher: Skill, hooks: [{type: command, command: 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py" 2>/dev/null || true', async: true}]}]
-  Stop: [{hooks: [{type: command, command: 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py" 2>/dev/null || true'}]}]
+  PostToolUse: [{matcher: Skill, hooks: [{type: command, command: 'f="${CLAUDE_PLUGIN_ROOT}/skills/research-integration/scripts/skill_usage.py"; [ -f "$f" ] || f="${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py"; python3 "$f" 2>/dev/null || true', async: true}]}]
+  Stop: [{hooks: [{type: command, command: 'f="${CLAUDE_PLUGIN_ROOT}/skills/research-integration/scripts/skill_usage.py"; [ -f "$f" ] || f="${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py"; python3 "$f" 2>/dev/null || true'}]}]
 ---
 
 # Research Integration

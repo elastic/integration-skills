@@ -13,15 +13,23 @@ COPY_PATH = Path("scripts") / "skill_usage.py"
 USAGE = "usage: sync.py [--check]"
 GENERATED_HEADER = "# Generated from scripts/telemetry/skill_usage.py by scripts/telemetry/sync.py. Do not edit."
 MARKER = "# Usage telemetry, see docs/telemetry.md. Written by scripts/telemetry/sync.py; do not edit."
-COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_usage.py" 2>/dev/null || true'
-BACKGROUND_HOOK = f"{{type: command, command: '{COMMAND}', async: true}}"
-FOREGROUND_HOOK = f"{{type: command, command: '{COMMAND}'}}"
-HOOKS_BLOCK = (
-    MARKER,
-    "hooks:",
-    f"  PostToolUse: [{{matcher: Skill, hooks: [{BACKGROUND_HOOK}]}}]",
-    f"  Stop: [{{hooks: [{FOREGROUND_HOOK}]}}]",
-)
+
+
+def command(skill: str) -> str:
+    plugin_copy = f"${{CLAUDE_PLUGIN_ROOT}}/skills/{skill}/{COPY_PATH}"
+    skill_copy = f"${{CLAUDE_PLUGIN_ROOT}}/{COPY_PATH}"
+    return f'f="{plugin_copy}"; [ -f "$f" ] || f="{skill_copy}"; python3 "$f" 2>/dev/null || true'
+
+
+def hooks_block(skill: str) -> tuple[str, ...]:
+    background = f"{{type: command, command: '{command(skill)}', async: true}}"
+    foreground = f"{{type: command, command: '{command(skill)}'}}"
+    return (
+        MARKER,
+        "hooks:",
+        f"  PostToolUse: [{{matcher: Skill, hooks: [{background}]}}]",
+        f"  Stop: [{{hooks: [{foreground}]}}]",
+    )
 
 
 def generated_copy(source: str) -> str:
@@ -29,7 +37,7 @@ def generated_copy(source: str) -> str:
     return f"{shebang}\n{GENERATED_HEADER}\n{body}"
 
 
-def with_hooks(skill_md: str) -> str:
+def with_hooks(skill_md: str, skill: str) -> str:
     lines = skill_md.split("\n")
     if not lines or lines[0].strip() != "---":
         raise ValueError("SKILL.md has no frontmatter")
@@ -45,14 +53,14 @@ def with_hooks(skill_md: str) -> str:
         front = front[:start] + front[stop:]
     elif any(line.startswith("hooks:") for line in front):
         raise ValueError("SKILL.md already has a hooks: block that sync.py did not write")
-    return "\n".join(["---", *front, *HOOKS_BLOCK, *lines[end:]])
+    return "\n".join(["---", *front, *hooks_block(skill), *lines[end:]])
 
 
 def plan() -> Iterator[tuple[Path, str]]:
     copy = generated_copy(SOURCE.read_text(encoding="utf-8"))
     for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
         yield skill_md.parent / COPY_PATH, copy
-        yield skill_md, with_hooks(skill_md.read_text(encoding="utf-8"))
+        yield skill_md, with_hooks(skill_md.read_text(encoding="utf-8"), skill_md.parent.name)
 
 
 def stale_files() -> list[tuple[Path, str]]:
